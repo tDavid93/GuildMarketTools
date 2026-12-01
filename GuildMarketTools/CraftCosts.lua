@@ -135,7 +135,7 @@ render=function()
     text[#text+1]=notice;panel.summary:SetText(table.concat(text,"\n"))
     panel.material:SetText(selectedMat and ("Record missing purchase\n"..name(selectedMat)) or "Select a material on the left.\nEnter actual quantity and TOTAL paid.")
 end
-function M.ShowCraftCosts(r)
+function M.ShowCraftCosts(r,plannedCrafts)
     if not r then return end
     recipe=r;selectedMat=nil;selectedBatch=nil;mode="plan";notice=""
     if not panel then
@@ -172,7 +172,8 @@ function M.ShowCraftCosts(r)
         local foot=M.UI.Text(panel,12);foot:SetPoint("BOTTOMLEFT",16,42);foot:SetWidth(900);foot:SetText("FIFO purchase costs; no physical bag tracking. Record only completed crafts. Sales are recorded in Ledger.\nP/L assumes all batch units sell at the current asking price, after AH cut and relist reserve.")
     end
     if panel.gmtPager then panel.gmtPager.page=1 end
-    panel.crafts:SetText("1");panel.output:SetText(tostring(recipe.count or 1));panel:Show();render()
+    local n=tonumber(plannedCrafts) or 1
+    panel.crafts:SetText(tostring(n));panel.output:SetText(tostring(n*(recipe.count or 1)));panel:Show();render()
 end
 M.RefreshCraftCosts=render
 

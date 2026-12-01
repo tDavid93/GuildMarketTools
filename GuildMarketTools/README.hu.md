@@ -4,31 +4,26 @@
 
 Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felülete angol nyelvű; ez a dokumentum a magyar használati útmutató. Karakterspecifikus UI-t, billentyűkiosztást vagy táskabeállításokat nem tartalmaz.
 
-## 2.2.1 játékbeli ellenőrzés
+## Gyártási folyamat (2.3.0)
 
-Kétreceptes terv és sikeres árfrissítés ellenőrizve a kliensben. Javítva a hibás címsor, a zsúfolt lábléc, a duplázott státusz és a felesleges setup-lekérdezés. Az első AH-kérés időtúllépést adott, az újrapróbálás sikeres volt; az időszakos hiba oka még nem igazolt. Vásárlást és postai elszámolást nem teszteltünk. Nincs függőségváltozás.
+A Market Tools a **Professions** oldalon nyílik meg. A külön Opportunities oldal megszűnt; a mentett gyártási terv megmarad.
 
-## Kereskedési munkafelület (2.2.0)
+1. A **Professions** oldalon a **Read open profession** beolvassa a recepteket. Válassz egy megtanult receptet, majd **Plan craft**: hozzáad egy gyártást, és megnyitja a tervet a kijelölt recepttel.
+2. A **Crafting plan (N)** bármikor megnyitja a mentett tervet. Balra a receptek, jobbra az összesített alapanyagok látszanak. Válassz receptet, írd át a **Crafts** számot, majd **Apply** vagy Enter. A **Remove recipe** csak azt a receptet veszi ki. A késztermékek és alapanyagok mennyisége együtt frissül.
+3. Nyitott AH-nál **Refresh plan prices**. Csak a hiányzó, részleges vagy öt percnél régebbi kínálati adatot kéri le, sorban. Alul látszik az állapot, a kérésszám, várakozás és hiba. A **Cancel refresh** a saját frissítésünket állítja le. Észlelt külső full scan alatt várunk; ez nyilvános API-ra épülő védelem, nem más addonok vezérlése.
+4. Válassz alapanyagot, majd **Open material AH**. A terv nyitva marad. A vendoranyagokat kereskedőtől vedd. A tényleges vételt az AH-ban erősíted meg, az aktuális ár ellenőrzésével; az igazolt vételek bekerülnek a naplóba.
+5. Gyárts a játék szakmaablakában, majd a terv receptjén **Record crafts...**. A tervezett mennyiséget előre kitölti; rögzítés előtt írd át a ténylegesen elkészült mennyiségre. A rögzített gyártás csökkenti a tervet, visszavonása helyreállítja.
+6. A **Results** mutatja a naplózott bevételt, profitot és készletet. Postaládánál **Read invoices** beolvassa az egyértelmű befejezett eladásokat, levelet nem vesz fel. A bizonytalan tételek a Ledgerben egyeztethetők. Az elveszett aukciós letét kézzel rögzítendő.
 
-A minimap/AH gomb és a `/gmtools` most az **Opportunities → Plan → Materials → Results** felületet nyitja (`/gmplan` is használható). A korábbi Professions, Deals, Vendor és Ledger továbbra is elérhető. Nincs új kötelező függőség; a piaci forgás alapján adott javaslathoz az opcionális AHledger szükséges.
+Az **Advanced options** rejti a keretet, megtartandó goldot, piaci részesedés/készletnap becslést, setup költségeket, alapanyagár-korlátot és vétel/gyártás útvonalakat. A **Suggest crafts** kitölti a javasolt mennyiséget; az Apply menti. Ehhez friss AHledger- és sajátaukció-adat kell. Nincs új függőség; az AHledger továbbra is opcionális. A `[Craft]` sorok köztes gyártások, a **Record intermediate...** gombbal naplózhatók.
 
-1. Olvasd be a megtanult recepteket a Professions oldalon. Az Opportunities alatt válassz receptet, add meg a Crafts mennyiséget, majd Add to plan. Állítsd be a költségkeretet és a megtartandó goldot.
-2. Több recept alapanyagait közös listába vonja össze, a táskában levő készletet egyszer vonja le. Az Auto összehasonlítja a köztes termék megvételét a megtanult receptből való gyártással; a Route gombbal Buy/Craft kényszeríthető. Előbb a köztes termékeket gyártsd le, és minden elkészült adagot rögzíts a Production costs alatt. A rögzítés csökkenti a tervet; a visszavonás visszaállítja.
-3. A Refresh missing prices csak a hiányzó, részleges vagy öt percnél régebbi mélységi adatokat kéri le, sorban, ismétlések nélkül. Észlelt külső full scan alatt vár; a megfigyelt eredményesemények elcsendesedése után folytat. Ez publikus API-ra épülő védelem, más addonokat nem vezérel. Látható státusz, kérésszám, megszakítás és időkorlát segít. Külső kézi keresés megszakítja a saját sort.
-4. Az Open material AH mellett a munkafelület elérhető marad. A vételt a játék AH-felületén erősíted meg; a meglévő vásárláskövető rögzíti a visszaigazolt tranzakciót. A tervezési árplafon a becslést szűri, **nem korlátozza a natív vásárlást**: ellenőrizd az árat jóváhagyás előtt.
-5. A Results a naplózott bevételt, realizált profitot, bent maradt készletköltséget és nullszaldós árat mutatja. Nyitott postaládánál a Read invoices beolvassa az egyértelmű befejezett eladásokat, levelet nem vesz fel. Az azonos/ismételt bizonylatokat és bizonytalan itemváltozatokat kézi Ledger-egyeztetésre hagyja. Az elveszett aukciós letét kézzel rögzítendő; a visszajáró letét nem eladási bevétel.
-
-**A becslés korlátai:** Ár szerint növekvő kínálatból számol, oszthatatlan stacknél a teljes vételt és a többletet felszámítja. Ez konzervatív számítás, nem minden stackkombináció teljes optimalizálása. A hiányzó ár nem nulla. Külön kezeli az újravásárlási költséget, a szükséges készpénzt és a meglévő készlet ismert beszerzési árát. Az Auto a meglévő köztes terméket felhasználja és a hiányt megveszi; a részleges gyártás/vásárlás keverékét nem optimalizálja. A táskaszám nem tartalmaz bankot/postát: a postán váró vétel már naplózott lehet, de még nem használható táskakészlet.
-
-**Mennyiségi javaslat:** Friss AHledger napi eladási becslés, friss saját aukciós készlet, táskaadat, megfelelő keret és profit szükséges. Alapértelmezés: a jelzett piac 5%-a két napra; a Market share / Stock days mezőkkel módosítható. Ez forgatókönyv, nem garantált személyes eladási ütem. Elégtelen keret/profit esetén nem ad javaslatot, nem próbál végig minden kisebb adagot. A hirdetési ár nem garantált bevétel. A setup költségét csak akkor kapcsold ki, ha már biztosított; cooldown és ismeretlen követelmény mellett nem ad biztos profitbecslést.
-
-Ellenőrzés: Lua 5.1 szintaxis és szimulált működési/UI-tesztek. A tényleges játékbeli megjelenítés, postafiók-API és Auctionator melletti működés még játékbeli ellenőrzést igényel.
+**Becslési korlátok:** Oszthatatlan stacknél a teljes vételt és többletet számolja, nem minden stackkombináció optimumát. A hiányzó ár nem nulla. Az újravásárlási költség és készpénzigény külön érték. Az Auto megtartja a meglévő köztes termékeket és a hiányt megveszi. A táskaszám nem tartalmaz bankot/postát. A tervezési árkorlát nem korlátozza az AH-ban végzett vásárlást. A hirdetési ár és piaci forgatókönyv nem garantált eladás. Ismeretlen követelmények megakadályozhatják a profitbecslést.
 
 ## Letöltés és telepítés
 
 **[A legújabb telepíthető kiadás letöltése](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. A kiadás mellékletei közül a `GuildMarketTools-2.2.1.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
+1. A kiadás mellékletei közül a `GuildMarketTools-2.3.0.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
 2. Lépj ki a játékból, és csomagold ki az `_forever_/Interface/AddOns/` mappába.
 3. Ellenőrizd, hogy ez az elérési út létezik: `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc`.
 4. Indítsd el a játékot, és engedélyezd a **Guild Market Tools** addont az AddOns listában.

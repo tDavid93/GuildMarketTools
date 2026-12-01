@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2026-12-01
+
+- Open Professions from the AH/minimap launcher and main command.
+- Replace Opportunities / Plan / Materials navigation with one Crafting plan: editable recipes beside combined materials.
+- Add validated count editing, explicit removal, visible plan navigation/count and planned quantity in the batch recorder.
+- Collapse advanced controls; preserve existing plans, queue coordination, routes, caps, results and invoice handling.
+- No dependency changes.
+
 ## 2.2.1 — 2026-12-01
 
 - Fix malformed workspace separators, footer overlap, duplicate status messages and material-page guidance.

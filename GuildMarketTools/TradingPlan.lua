@@ -23,6 +23,15 @@ function M.AddTradeRecipe(r,n)
     end end
     p.entries[#p.entries+1]={recipe=clone(r),crafts=n};return true
 end
+function M.SetTradeCrafts(id,n)
+    if not whole(n) then return false,"Enter a whole craft count from 1 to 100000." end
+    for _,e in ipairs(M.TradePlan().entries) do if e.recipe.id==id then e.crafts=n;return true end end
+    return false,"Select a recipe in the plan."
+end
+function M.RemoveTradeRecipe(id)
+    for i,e in ipairs(M.TradePlan().entries) do if e.recipe.id==id then table.remove(M.TradePlan().entries,i);return true end end
+    return false,"Select a recipe in the plan."
+end
 function M.TradeSnapshot(id)
     local best,key
     for k,s in pairs(M.current or {}) do

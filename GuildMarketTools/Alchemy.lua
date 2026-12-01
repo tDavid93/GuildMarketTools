@@ -363,6 +363,7 @@ local function render()
     end)
     M.UI.Headers(panel,columns,-164,function(c) if c==sortColumn then descending=not descending else sortColumn=c; descending=c~=1 end; render() end)
     M.UI.Tabs(panel,"Professions")
+    if panel.planButton and M.TradePlan then panel.planButton:SetText("Crafting plan ("..#M.TradePlan().entries..")") end
     status:SetText(string.format("%d recipes  |  AH cut %.1f%%  |  %s",#rows,M.settings.fee,note))
     rows=M.UI.Page(panel,rows,render)
     local found=false; selectedRecipe=nil
@@ -402,6 +403,7 @@ local function button(parent,text,x,y,width,fn)
     local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(width,24); b:SetPoint("TOPLEFT",x,y); b:SetText(text); b:SetScript("OnClick",fn); return M.UI.Button(b)
 end
 function M.ShowAlchemy()
+    if M.HideWorkspace then M.HideWorkspace() end
     if not M.market then return end
     if M.HideVendor then M.HideVendor() end
     if M.HideMarket then M.HideMarket() end
@@ -420,9 +422,10 @@ function M.ShowAlchemy()
         end)
         panel.recipeActions={}
         panel.recipeActions[1]=button(panel,"Market depth",16,-98,160,function() if selectedRecipe then M.ShowRecipeDepth(selectedRecipe) else note="Select a recipe first.";render() end end)
-        panel.recipeActions[2]=button(panel,"Add to plan",752,-240,180,function()
+        panel.planButton=button(panel,"Crafting plan",862,-32,145,function() M.ShowWorkspace("Plan") end)
+        panel.recipeActions[2]=button(panel,"Plan craft",752,-240,180,function()
             if selectedRecipe then
-                if M.AddTradeRecipe then local ok,msg=M.AddTradeRecipe(selectedRecipe,1);if ok then M.ShowWorkspace("Plan");return else note=msg;render() end
+                if M.AddTradeRecipe then local ok,msg=M.AddTradeRecipe(selectedRecipe,1);if ok then M.ShowWorkspace("Plan",selectedRecipe);return else note=msg;render() end
                 else M.ShowCraftShopping(selectedRecipe,1) end
             else note="Select a recipe first.";render() end
         end)

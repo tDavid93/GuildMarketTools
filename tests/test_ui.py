@@ -101,17 +101,36 @@ print('PASS: all seven pages construct/render, legacy Alchemy migration, profess
 l.execute("""
 GetItemCount=function() return 0 end
 M=GuildMarketTools
-for _,tab in ipairs({'Opportunities','Plan','Materials','Results'}) do M.ShowWorkspace(tab) end
-assert(named.GuildMarketWorkspace)
-M.ShowWorkspace('Opportunities',M.account.professions[171].recipes[1])
-buttons['Add to plan'].scripts.OnClick()
-assert(#M.TradePlan().entries==1)
-M.ShowWorkspace('Plan')
+-- Opening Market Tools always lands on Professions, even with an old saved tab.
+M.account.workspace={tab='Opportunities'}
+SlashCmdList.GUILDMARKETTOOLS()
+assert(named.GuildMarketAlchemyFrame:IsShown())
+local professionPlan=named.GuildMarketAlchemyFrame.planButton
+buttons['Plan craft'].scripts.OnClick()
+assert(#M.TradePlan().entries==1 and named.GuildMarketWorkspace:IsShown())
+assert(not named.GuildMarketAlchemyFrame:IsShown())
+local f=named.GuildMarketWorkspace
+assert(f.count:GetText()=='1')
+f.count:SetText('5');buttons['Apply'].scripts.OnClick()
+assert(M.TradePlan().entries[1].crafts==5)
+assert(M.EvaluateTradePlan(M.TradePlan(),time()).needs[2]==5)
+f.count:SetText('0');buttons['Apply'].scripts.OnClick()
+assert(M.TradePlan().entries[1].crafts==5)
+f.count:SetText('2.5');f.count.scripts.OnEnterPressed()
+assert(M.TradePlan().entries[1].crafts==5)
+f.count:SetText('3');f.count.scripts.OnEnterPressed()
+assert(M.TradePlan().entries[1].crafts==3)
+buttons['Record crafts...'].scripts.OnClick()
+assert(named.GuildMarketCraftCostsFrame.crafts:GetText()=='3')
+buttons['Advanced options'].scripts.OnClick()
+assert(f.advancedPanel:IsShown())
 buttons['Toggle setup costs'].scripts.OnClick()
-M.ShowWorkspace('Materials')
-M.ShowWorkspace('Results')
-buttons['Read invoices'].scripts.OnClick()
-assert(named.GuildMarketWorkspace:IsShown())
-M.OpenTab('Deals');assert(not named.GuildMarketWorkspace:IsShown())
+for _,tab in ipairs({'Materials','Opportunities','Plan'}) do M.ShowWorkspace(tab);assert(M.account.workspace.tab=='Plan') end
+buttons['Remove recipe'].scripts.OnClick();assert(#M.TradePlan().entries==0)
+M.ShowWorkspace('Results');buttons['Read invoices'].scripts.OnClick()
+assert(f:IsShown())
+M.ShowAlchemy();assert(not f:IsShown())
+professionPlan.scripts.OnClick();assert(f:IsShown())
+M.OpenTab('Deals');assert(not f:IsShown())
 """)
-print('PASS: trading workspace four tabs, recipe add, setup toggle, invoice gate, legacy navigation')
+print('PASS: profession landing, unified plan, edit/count validation, recalculated materials, planned batch count, removal, migration and navigation')

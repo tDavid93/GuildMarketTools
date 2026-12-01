@@ -4,31 +4,26 @@
 
 Auction and profession tools for WoW Forever. English in-game UI; no character-specific UI, keybinds or bag configuration included.
 
-## 2.2.1 live verification
+## Crafting workflow (2.3.0)
 
-Verified a two-recipe plan and successful price refresh in the client. Fixed malformed title separators, footer overlap, duplicate status text and redundant setup queries. A first AH request timed out; retry succeeded, so the intermittent timeout cause remains unconfirmed. No purchases or mail accounting were tested. No dependency changes.
+Market Tools opens **Professions**. The redundant Opportunities page is gone; your saved plan is preserved.
 
-## Trading workspace (2.2.0)
+1. On **Professions**, import recipes with **Read open profession**. Select a learned recipe and click **Plan craft**. It adds one craft and opens the plan with that recipe selected.
+2. **Crafting plan (N)** opens your saved plan at any time. Recipes are on the left; their combined materials are on the right. Select a recipe, change **Crafts**, then **Apply** (or Enter). **Remove recipe** removes only that entry. Output counts and material needs update together.
+3. At the AH, click **Refresh plan prices**. Only missing, partial or older-than-five-minute depth is queued, sequentially. The status shows progress, requests, waits and errors. **Cancel refresh** stops our queue. An external full scan blocks our searches until its result events settle; this is a best-effort public-API guard.
+4. Select a shared material and **Open material AH**. The plan stays open. Buy vendor materials from a supplier. Native AH purchases still require confirmation; verify the actual price. Confirmed purchases enter the existing ledger.
+5. Craft in the game's profession window, then select the planned recipe and **Record crafts...**. The planned quantity is prefilled; enter only the amount actually completed before recording. Recorded batches reduce the plan; undo restores them.
+6. **Results** shows recorded proceeds, profit and stock. At the mailbox, **Read invoices** imports unambiguous completed sales without collecting mail. Ambiguous invoices require Ledger reconciliation. Lost auction deposits are logged manually.
 
-The minimap/AH button and `/gmtools` now open **Opportunities → Plan → Materials → Results** (`/gmplan` is an alias). Existing Professions, Deals, Vendor and Ledger tools remain accessible. No new required dependencies; AHledger remains optional and is needed for market-pace suggestions.
+**Advanced options** holds budget, reserved gold, market-share/stock-day scenarios, setup costs, material price caps and buy/craft routes. **Suggest crafts** fills a suggested count for review; Apply commits it. Fresh AHledger estimates and recent own-auction stock are required. No new dependencies; AHledger remains optional. `[Craft]` rows are intermediate steps, recorded using **Record intermediate...**.
 
-1. Import your learned profession recipes on **Professions**. Select a learned recipe in Opportunities, enter Crafts and Add to plan. Set the gold budget and the gold to keep.
-2. Add multiple recipes: Materials combines their ingredients and subtracts bag stock once. Auto compares buying intermediates with crafting learned recipes; the Route button can force Buy or Craft. Complete intermediate steps before final recipes and record each batch in Production costs. Recorded batches reduce the plan; undo restores them.
-3. Refresh missing prices queues only absent, partial or older-than-five-minute depth. Requests are sequential and deduplicated. A detected external full scan blocks our searches until result events settle; this is a best-effort public-API guard, not control over other addons. Status, request count, cancellation and timeouts are visible. Manual external searches cancel our queue.
-4. Open material AH keeps the workspace available. Confirm purchases in the native AH; the existing confirmed-purchase tracker records them. Planning price caps filter quotes, **not native purchases**. Check the actual price before confirming.
-5. Results shows recorded proceeds, realized profit, remaining cost basis and break-even. At the mailbox, Read invoices imports unambiguous completed sales without collecting mail. Identical/repeated invoices and item variants are held for manual Ledger reconciliation. Lost auction deposits must be logged manually; returned deposits are excluded from sale revenue.
-
-**Estimate boundaries:** Quantity quotes consume ascending-price depth and charge entire indivisible stacks (including excess); they are conservative greedy quotes, not a globally optimal stack combination. Missing prices never become zero. Replacement cost, cash required and recorded owned-stock basis are separate. Auto keeps owned intermediates and buys any shortfall rather than optimizing a mixed partial craft route. Bag counts exclude bank/mail; a purchase still in mail is recorded but not usable bag stock. Refreshes and purchase confirmation remain user initiated.
-
-**Stock suggestions:** Fresh AHledger estimated daily sales, recent own-auction stock, bags, budget and profit are required. Default target: 5% of the reported market pace over two days; edit Market share / Stock days in Opportunities. This is a scenario, not your personal sell-through forecast. A failed budget/profit check returns no recommendation rather than searching every smaller batch. Asking prices do not guarantee sales. Setup can be disabled only when you already have it; cooldowns and unknown requirements block a confident profit estimate.
-
-Validation: Lua 5.1 syntax and mocked behavior/UI tests. Live client rendering, mailbox API behavior and coexistence with a running Auctionator scan still require in-game verification.
+**Estimate boundaries:** Quotes charge whole indivisible stacks and expose excess; they are not a global stack-combination optimizer. Missing prices never become zero. Replacement cost and cash needed are distinct. Auto retains owned intermediates and buys the shortfall rather than optimizing mixed crafting. Bags exclude bank/mail. Planning caps filter estimates, not native purchases. Asking prices and market-share scenarios do not guarantee sales. Unknown requirements can block profit estimates.
 
 ## Download and install
 
 **[Download the latest installable ZIP](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. Download `GuildMarketTools-2.2.1.zip` from release assets, not the Source code ZIP.
+1. Download `GuildMarketTools-2.3.0.zip` from release assets, not the Source code ZIP.
 2. Exit WoW and extract into `_forever_/Interface/AddOns/`.
 3. Check that `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc` exists.
 4. Start WoW and enable **Guild Market Tools**.
