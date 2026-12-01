@@ -1,6 +1,6 @@
 # Guild Market Tools
 
-[English documentation](README.txt) · **Magyar útmutató**
+[English documentation](README.md) · **Magyar útmutató**
 
 Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felülete angol nyelvű; ez a dokumentum a magyar használati útmutató. Karakterspecifikus UI-t, billentyűkiosztást vagy táskabeállításokat nem tartalmaz.
 
@@ -8,7 +8,7 @@ Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felü
 
 **[A legújabb telepíthető kiadás letöltése](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. A kiadás mellékletei közül a `GuildMarketTools-2.1.8.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
+1. A kiadás mellékletei közül a `GuildMarketTools-2.1.9.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
 2. Lépj ki a játékból, és csomagold ki az `_forever_/Interface/AddOns/` mappába.
 3. Ellenőrizd, hogy ez az elérési út létezik: `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc`.
 4. Indítsd el a játékot, és engedélyezd a **Guild Market Tools** addont az AddOns listában.
@@ -126,3 +126,7 @@ A saját AH-árakból számolt költséget és profitot nem írjuk felül AHledg
 Friss közösségi árakhoz az ingyenes [AHledger Sync](https://ahledger.com/download) használható: állítsd be a SavedVariables/AHledger.lua fájlt, majd kapcsolódj saját AHledger-fiókoddal. A letöltött árak `/reload` után kerülnek a játékba. Ellenőrizd a Market fülön a piacot; az AHledger `/ahl market` beállítása szabályozza. A `/ahl scanner on` kikapcsolja az AHledger saját kiegészítő felületeit.
 
 A chatbe linkelés támogatja a Forever ChatFrameUtil API-ját is. Gomb vagy Shift-kattintás beilleszti a készterméket a chatbe, automatikus küldés nélkül.
+
+## Teljes AH-scan teljesítmény (2.1.9)
+
+A Vendor Deals nem dolgozza fel újra a teljes AH-listát minden itemadat-eseménynél, rejtett ablakkal sem. Várd meg az Auctionator scan végét, majd nyisd meg a Vendor fület vagy kattints a **Use cached data (no request)** gombra. A kiválasztott kategóriák keresése továbbra is frissíti a látható eredményeket. A függőségek nem változtak.

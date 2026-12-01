@@ -8,7 +8,7 @@ Auction and profession tools for WoW Forever. English in-game UI; no character-s
 
 **[Download the latest installable ZIP](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. Download `GuildMarketTools-2.1.8.zip` from release assets, not the Source code ZIP.
+1. Download `GuildMarketTools-2.1.9.zip` from release assets, not the Source code ZIP.
 2. Exit WoW and extract into `_forever_/Interface/AddOns/`.
 3. Check that `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc` exists.
 4. Start WoW and enable **Guild Market Tools**.
@@ -125,3 +125,7 @@ Local AH crafting costs and profit are unchanged. Provider data is not copied in
 For current community data use the free [AHledger Sync](https://ahledger.com/download): select SavedVariables/AHledger.lua and connect your own AHledger account. Downloaded prices appear after `/reload`. Check the market shown in the Market details; AHledger controls it via `/ahl market`. Use `/ahl scanner on` to suppress AHledger’s additional UI.
 
 Chat linking now supports Forever’s ChatFrameUtil API as well as legacy clients. The button or Shift-click inserts the crafted item into chat without sending it.
+
+## Full-scan performance (2.1.9)
+
+Vendor Deals no longer reprocesses a full AH snapshot for every item-data event, including while its window is hidden. Finish your Auctionator scan first, then open Vendor or click **Use cached data (no request)**. Selected-category searches still update their visible results. No dependency changes.

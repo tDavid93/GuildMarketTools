@@ -345,10 +345,18 @@ do
         elseif event=="AUCTION_HOUSE_CLOSED" then
             categoryOnly=false
             opened=false; generation=generation+1; rows={}; draw()
-        elseif event=="AUCTION_ITEM_LIST_UPDATE" or event=="REPLICATE_ITEM_LIST_UPDATE" or event=="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event=="AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
-            source=event=="REPLICATE_ITEM_LIST_UPDATE" and "replicate" or "list"
-            observedAt=GetTime()
-            scan()
+        elseif event=="AUCTION_ITEM_LIST_UPDATE" or event=="REPLICATE_ITEM_LIST_UPDATE" then
+            -- Full-scan notifications can repeat for every item-data update.
+            -- Do not restart a cache read (or start one with Vendor hidden) for
+            -- each notification. Read the snapshot only on explicit open/refresh.
+            if not categoryOnly then
+                source=event=="REPLICATE_ITEM_LIST_UPDATE" and "replicate" or "list"
+                observedAt=GetTime()
+            end
+        elseif event=="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event=="AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
+            if categoryOnly and panel and panel:IsShown() then
+                source="list"; observedAt=GetTime(); scan()
+            end
         end
     end)
     SLASH_ANGUSDEALS1="/angusdeals"

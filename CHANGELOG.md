@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.9 — 2026-12-01
+
+- Stop restarting Vendor Deals snapshot processing on every full-scan/item-data notification, especially while hidden.
+- Full snapshots are read on explicit Vendor open/cache refresh; visible selected-category searches still update normally.
+- Add a 500-event regression test covering no background work, completion of an explicit read and AH-close cancellation.
+- No dependency changes. Tested with Lua 5.1 mocks; live Auctionator performance still requires verification.
+
 ## 2.1.8 — 2026-11-22
 
 - Fix copied Wowhead links opening Retail search: target the Forever crafting-spell page directly.
