@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.1 — 2026-12-01
+
+- Fix malformed workspace separators, footer overlap, duplicate status messages and material-page guidance.
+- Request uncached ingredient names through the existing name loader.
+- Do not re-add fresh setup ingredients to explicit stale-only refreshes; normal recipe refreshes still include setup.
+- Distinguish full-scan wait, server throttling and awaiting search results; respect cancellation during readiness checks.
+- Live two-recipe plan and price refresh verified; first request timed out, retry succeeded, intermittent cause unconfirmed. No purchase or mail test.
+- No dependency changes.
+
 ## 2.2.0 — 2026-12-01
 
 - Add a four-stage trading workspace with shared recipe plans, budgets, ingredient routes and persistent limits.

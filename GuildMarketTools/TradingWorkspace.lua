@@ -2,7 +2,11 @@ local M=GuildMarketTools
 local frame,list,detail,status,summary,widgets,controls=nil,nil,nil,nil,nil,{},{}
 local selected,notice,render=nil,"",nil
 local function money(v) if v==nil then return "--" end return string.format("%s%dg %02ds %02dc",v<0 and "-" or "",math.floor(math.abs(v)/10000),math.floor(math.abs(v)/100)%100,math.floor(math.abs(v))%100) end
-local function name(id) local get=C_Item and C_Item.GetItemInfo or GetItemInfo;return get and get(id) or ("Item "..id) end
+local function name(id) if M.RecipeItemName then return M.RecipeItemName(id,{}) end;local get=C_Item and C_Item.GetItemInfo or GetItemInfo;return get and get(id) or ("Item "..id) end
+local function statusText()
+    local state=M.SearchStatus or "AH idle"
+    return state.." | Requests: "..(M.PriceQueue and M.PriceQueue.requests or 0)..(notice~="" and notice~=state and ("\n"..notice) or "")
+end
 local function prefs() M.account.workspace=M.account.workspace or {tab="Opportunities",filter=""};return M.account.workspace end
 local function button(text,x,y,w,fn)
     local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate");b:SetPoint("TOPLEFT",x,y);b:SetSize(w,24);b:SetText(text);b:SetScript("OnClick",fn);M.UI.Button(b);return b
@@ -79,7 +83,7 @@ render=function()
     end
     for i=#shown+1,#widgets do widgets[i]:Hide() end
     list:SetHeight(math.max(1,#shown*32))
-    summary:SetText("Plan: "..#p.entries.." recipes  |  Cash needed: "..(result.complete and money(result.cash) or "incomplete").."  |  Replacement cost: "..(result.complete and money(result.cost) or "incomplete").."  |  Est. profit: "..money(result.profit).."\n"..(result.withinBudget and "Within budget" or "Check prices / budget").."  Â·  Whole-stack costs included. Profit uses asking prices, not guaranteed sales.")
+    summary:SetText("Plan: "..#p.entries.." recipes  |  Cash needed: "..(result.complete and money(result.cash) or "incomplete").."  |  Replacement cost: "..(result.complete and money(result.cost) or "incomplete").."  |  Est. profit: "..money(result.profit).."\n"..(result.withinBudget and "Within budget" or "Check prices / budget").."  -  Whole-stack costs included. Profit uses asking prices, not guaranteed sales.")
     for key,visible in pairs({add=ui.tab=="Opportunities",remove=ui.tab=="Plan",buy=ui.tab=="Materials",production=ui.tab=="Plan" or ui.tab=="Opportunities",invoices=ui.tab=="Results",setcap=ui.tab=="Materials",fee=ui.tab=="Results",undoFee=ui.tab=="Results",route=ui.tab=="Materials",setup=ui.tab=="Plan",suggest=ui.tab=="Opportunities"}) do
         if controls[key] then controls[key]:SetShown(visible) end
     end
@@ -98,6 +102,8 @@ render=function()
             "Planning cap / unit: "..money(p.caps[r.id]),"Caps filter estimates; native purchases still require you to check the price.",
             "Route: "..(p.routes[r.id] or "auto")..". Auto compares learned recipes against buying.","Bags exclude bank/mail. Recorded purchases may still be in the mailbox."}
         if r.routeOnly then lines[#lines+1]="Intermediate crafting cost: "..money(r.route.cost)..". This comparison row is not added to the shopping total." end
+    elseif ui.tab=="Materials" then
+        lines={"Select a material", "Need combines all recipes in the plan. Bags are deducted once; Cash is the remaining purchase estimate.","Select a row to inspect its price or open the native AH."}
     elseif ui.tab=="Results" then
         local totals=M.TradeResults()
         lines={"Recorded results","Net sale proceeds: "..money(totals.revenue),"Realized profit: "..money(totals.profit),"Unsold recorded basis: "..money(totals.stockCost),"Recorded lost deposits / fees: "..money(totals.fees),"Only journaled transactions are included; not all character income.",
@@ -111,13 +117,13 @@ render=function()
         local r=selectedRecipe()
         if r then
             local recommendation=M.RecommendTrade(r,time());lines={r.name,"Suggested crafts: "..recommendation.crafts,recommendation.reason,
-                "Choose count below, then Add to plan. Plan rows can be removed or completed from Production costs.","Setup costs included unless disabled below. Nearby stations and cooldowns still apply."}
+                "Choose count above, then Add to plan. Plan rows can be removed or completed from Production costs.","Setup costs included unless disabled below. Nearby stations and cooldowns still apply."}
         else lines={"Select a learned recipe", "Import professions from the Professions page first. Build one plan, buy its shared materials, then record completed crafts.","No automatic crafting or purchases."} end
         if #result.steps>0 then lines[#lines+1]="Intermediate crafts (before final recipes):";for _,s in ipairs(result.steps) do lines[#lines+1]=s.crafts.." x "..s.recipe.name end end
         for _,w in ipairs(result.warnings) do lines[#lines+1]=w end
     end
     detail:SetText(table.concat(lines,"\n\n"));frame.detailContent:SetHeight(math.max(1,detail:GetStringHeight()+12))
-    status:SetText((M.SearchStatus or "AH idle").."  |  "..notice)
+    status:SetText(statusText())
 end
 function M.ShowWorkspace(tab,recipe)
     if not M.account then return end
@@ -125,8 +131,8 @@ function M.ShowWorkspace(tab,recipe)
     if tab then prefs().tab=tab end
     if recipe then selected=recipe end
     if not frame then
-        frame=M.UI.Window("GuildMarketWorkspace");frame:SetSize(1040,680);frame:SetPoint("RIGHT",UIParent,"RIGHT",-12,0);frame:SetFrameStrata("DIALOG")
-        frame.TitleText:SetText("Guild Market Tools Â· Trading workspace")
+        frame=M.UI.Window("GuildMarketWorkspace");frame:SetSize(1040,720);frame:SetPoint("RIGHT",UIParent,"RIGHT",-12,0);frame:SetFrameStrata("DIALOG")
+        frame.TitleText:SetText("Guild Market Tools - Trading workspace")
         frame:SetMovable(true);frame:EnableMouse(true);frame:RegisterForDrag("LeftButton");frame:SetScript("OnDragStart",frame.StartMoving);frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
         for i,label in ipairs({"Opportunities","Plan","Materials","Results"}) do button(label,16+(i-1)*142,-34,134,function() prefs().tab=label;selected=nil;if frame.gmtPager then frame.gmtPager.page=1 end;render() end) end
         button("Professions",610,-34,120,function() frame:Hide();M.ShowAlchemy() end)
@@ -169,8 +175,8 @@ function M.ShowWorkspace(tab,recipe)
             else notice="Share must be 0–100% and days 0–30 (both above zero)." end;render()
         end)
         controls.undoFee=button("Undo last fee",600,-596,120,function() local fees=M.account.tradeExpenses or {};table.remove(fees);render() end)
-        status=M.UI.Text(frame,12);status:SetPoint("BOTTOMLEFT",16,40);status:SetSize(1000,20)
-        local elapsed=0;frame:SetScript("OnUpdate",function(_,dt) elapsed=elapsed+dt;if elapsed>=.5 then elapsed=0;status:SetText((M.SearchStatus or "AH idle").." | Requests: "..(M.PriceQueue and M.PriceQueue.requests or 0).." | "..notice) end end)
+        status=M.UI.Text(frame,12);status:SetPoint("BOTTOMLEFT",16,40);status:SetSize(1000,40)
+        local elapsed=0;frame:SetScript("OnUpdate",function(_,dt) elapsed=elapsed+dt;if elapsed>=.5 then elapsed=0;status:SetText(statusText()) end end)
         table.insert(UISpecialFrames,"GuildMarketWorkspace")
     end
     frame:Show();render()

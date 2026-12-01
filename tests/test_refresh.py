@@ -46,3 +46,19 @@ q:Event('ITEM_SEARCH_RESULTS_UPDATED',{itemID=1});assert(M.unavailable['1:0:0:0'
 q:Cancel();step(30);assert(not q.active)
 """)
 print('PASS: closed AH/combat guards, throttle wait, sequential item+commodity queries, matching events, pagination, external-search cancellation, timeout, close/combat cancellation, empty result preserves old timestamp and marks unavailable.')
+
+l.execute(r"""
+local M=GuildMarketTools
+M.Init({},'test','test',1000)
+GetItemInfo=function(id) return 'Item '..id,nil,nil,1 end
+time=function() return 1000 end
+M.RecipeSetup=function() return {{id=99,count=1}} end
+M.TradeSnapshot=function(id) if id==99 then return {full=true,time=1000} end end
+local captured
+M.PriceQueue.Enqueue=function(_,items) captured=items;return true end
+assert(M.RefreshTradeItems({1,99}))
+assert(#captured==1 and captured[1].key.itemID==1)
+assert(M.RefreshRecipePrices({itemID=1,mats={}}))
+assert(#captured==2 and captured[2].key.itemID==99)
+""")
+print('PASS: stale-only explicit refresh excludes fresh setup; normal recipe refresh retains setup')

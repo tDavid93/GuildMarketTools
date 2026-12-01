@@ -4,6 +4,10 @@
 
 Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felülete angol nyelvű; ez a dokumentum a magyar használati útmutató. Karakterspecifikus UI-t, billentyűkiosztást vagy táskabeállításokat nem tartalmaz.
 
+## 2.2.1 játékbeli ellenőrzés
+
+Kétreceptes terv és sikeres árfrissítés ellenőrizve a kliensben. Javítva a hibás címsor, a zsúfolt lábléc, a duplázott státusz és a felesleges setup-lekérdezés. Az első AH-kérés időtúllépést adott, az újrapróbálás sikeres volt; az időszakos hiba oka még nem igazolt. Vásárlást és postai elszámolást nem teszteltünk. Nincs függőségváltozás.
+
 ## Kereskedési munkafelület (2.2.0)
 
 A minimap/AH gomb és a `/gmtools` most az **Opportunities → Plan → Materials → Results** felületet nyitja (`/gmplan` is használható). A korábbi Professions, Deals, Vendor és Ledger továbbra is elérhető. Nincs új kötelező függőség; a piaci forgás alapján adott javaslathoz az opcionális AHledger szükséges.
@@ -24,7 +28,7 @@ Ellenőrzés: Lua 5.1 szintaxis és szimulált működési/UI-tesztek. A tényle
 
 **[A legújabb telepíthető kiadás letöltése](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. A kiadás mellékletei közül a `GuildMarketTools-2.2.0.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
+1. A kiadás mellékletei közül a `GuildMarketTools-2.2.1.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
 2. Lépj ki a játékból, és csomagold ki az `_forever_/Interface/AddOns/` mappába.
 3. Ellenőrizd, hogy ez az elérési út létezik: `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc`.
 4. Indítsd el a játékot, és engedélyezd a **Guild Market Tools** addont az AddOns listában.

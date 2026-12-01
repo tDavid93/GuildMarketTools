@@ -4,6 +4,10 @@
 
 Auction and profession tools for WoW Forever. English in-game UI; no character-specific UI, keybinds or bag configuration included.
 
+## 2.2.1 live verification
+
+Verified a two-recipe plan and successful price refresh in the client. Fixed malformed title separators, footer overlap, duplicate status text and redundant setup queries. A first AH request timed out; retry succeeded, so the intermittent timeout cause remains unconfirmed. No purchases or mail accounting were tested. No dependency changes.
+
 ## Trading workspace (2.2.0)
 
 The minimap/AH button and `/gmtools` now open **Opportunities → Plan → Materials → Results** (`/gmplan` is an alias). Existing Professions, Deals, Vendor and Ledger tools remain accessible. No new required dependencies; AHledger remains optional and is needed for market-pace suggestions.
@@ -24,7 +28,7 @@ Validation: Lua 5.1 syntax and mocked behavior/UI tests. Live client rendering, 
 
 **[Download the latest installable ZIP](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. Download `GuildMarketTools-2.2.0.zip` from release assets, not the Source code ZIP.
+1. Download `GuildMarketTools-2.2.1.zip` from release assets, not the Source code ZIP.
 2. Exit WoW and extract into `_forever_/Interface/AddOns/`.
 3. Check that `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc` exists.
 4. Start WoW and enable **Guild Market Tools**.
