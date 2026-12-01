@@ -420,7 +420,12 @@ function M.ShowAlchemy()
         end)
         panel.recipeActions={}
         panel.recipeActions[1]=button(panel,"Market depth",16,-98,160,function() if selectedRecipe then M.ShowRecipeDepth(selectedRecipe) else note="Select a recipe first.";render() end end)
-        panel.recipeActions[2]=button(panel,"Buy materials",752,-240,180,function() if selectedRecipe then M.ShowCraftShopping(selectedRecipe,1) else note="Select a recipe first.";render() end end)
+        panel.recipeActions[2]=button(panel,"Add to plan",752,-240,180,function()
+            if selectedRecipe then
+                if M.AddTradeRecipe then local ok,msg=M.AddTradeRecipe(selectedRecipe,1);if ok then M.ShowWorkspace("Plan");return else note=msg;render() end
+                else M.ShowCraftShopping(selectedRecipe,1) end
+            else note="Select a recipe first.";render() end
+        end)
         panel.recipeActions[3]=button(panel,"Production costs",940,-240,180,function() if selectedRecipe then M.ShowCraftCosts(selectedRecipe) else note="Select a recipe first.";render() end end)
         button(panel,"Cancel refresh",250,-98,135,function() if M.CancelRecipeRefresh then M.CancelRecipeRefresh() end end)
         local check=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate"); check:SetPoint("TOPLEFT",365,-65); check:SetSize(24,24)

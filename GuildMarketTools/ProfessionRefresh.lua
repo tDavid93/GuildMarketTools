@@ -4,7 +4,10 @@ function M.CreateProfessionRefresh(api,env)
     local Q={active=false}; local serial=0; local own=false; local queue,index,current,notify
     local advance,results
     local missing={}
-    local function report(text) if notify then notify(text) end end
+    local function report(text)
+        Q.message=text;M.SearchStatus=text
+        if notify then notify(text) end
+    end
     function Q:Cancel(reason)
         if not self.active then return end
         self.active=false; serial=serial+1; current=nil
@@ -19,10 +22,12 @@ function M.CreateProfessionRefresh(api,env)
         if not ok then Q:Cancel("AH request rejected. Retry Refresh prices.") end
         return ok
     end
-    local function ready() return not api.IsThrottledMessageSystemReady or api.IsThrottledMessageSystemReady() end
+    local function ready() return not (env.busy and env.busy()) and (not api.IsThrottledMessageSystemReady or api.IsThrottledMessageSystemReady()) end
     local function waitReady(fn)
         if not Q.active or not allowed() then return end
         if ready() then fn(); return end
+        if current and env.now()-(current.waitAt or env.now())>180 then Q:Cancel("AH remained busy for 3 minutes. Retry when the full scan ends.");return end
+        report("Waiting for AH / full scan; "..index.." / "..#queue)
         local token=serial
         env.after(.5,function() if Q.active and serial==token then waitReady(fn) end end)
     end
@@ -30,11 +35,14 @@ function M.CreateProfessionRefresh(api,env)
         if not Q.active or not allowed() then return end
         index=index+1
         if index>#queue then Q.active=false; current=nil; serial=serial+1; report("AH refresh complete: "..#queue.." items checked."..(#missing>0 and (" No buyout listings: "..table.concat(missing,", ")..". Previous prices are not current offers.") or " Prices updated.")); return end
-        current=queue[index]; current.pages=0; current.sent=false
+        current=queue[index]; current.pages=0; current.sent=false;current.waitAt=env.now()
         serial=serial+1; local token=serial
         report("Refreshing "..index.." / "..#queue..": "..current.name)
-        env.after(20,function() if Q.active and serial==token then Q:Cancel("AH timeout for "..current.name..". Existing prices kept; retry.") end end)
-        waitReady(function() current.sent=true; send(api.SendSearchQuery,current.key,{},true) end)
+        waitReady(function()
+            current.sent=true;Q.requests=(Q.requests or 0)+1
+            env.after(20,function() if Q.active and serial==token then Q:Cancel("AH timeout for "..current.name..". Existing prices kept; retry.") end end)
+            send(api.SendSearchQuery,current.key,{},true)
+        end)
     end
     results=function(commodity,arg)
         if not Q.active or not current or not current.sent or not allowed() then return end
@@ -78,6 +86,13 @@ function M.CreateProfessionRefresh(api,env)
         if #items==0 then return false,"Select a recipe with a tradable output." end
         queue=items; index=0; missing={}; notify=callback; self.active=true; advance(); return true
     end
+    function Q:Enqueue(items,callback)
+        if not self.active then return self:Start(items,callback) end
+        local seen={};for i=index,#queue do seen[M.Key(queue[i].key)]=true end
+        for _,item in ipairs(items) do local k=M.Key(item.key);if not seen[k] then queue[#queue+1]=item;seen[k]=true end end
+        report("Added to shared refresh queue: "..index.." / "..#queue)
+        return true
+    end
     function Q:Owns(key,commodity)
         if not self.active or not current or not current.sent then return false end
         return commodity and key==current.key.itemID or not commodity and type(key)=="table" and M.Key(key)==M.Key(current.key)
@@ -91,7 +106,8 @@ function M.CreateProfessionRefresh(api,env)
     return Q
 end
 local opened=false
-local Q=M.CreateProfessionRefresh(C_AuctionHouse,{open=function() return opened end,combat=function() return InCombatLockdown() end,now=function() return time() end,after=function(s,f) C_Timer.After(s,f) end,changed=function() if M.RefreshAlchemy then M.RefreshAlchemy() end end})
+local Q=M.CreateProfessionRefresh(C_AuctionHouse,{open=function() return opened end,combat=function() return InCombatLockdown() end,now=function() return time() end,after=function(s,f) C_Timer.After(s,f) end,busy=function() return M.FullScanBusy and M.FullScanBusy() end,changed=function() if M.RefreshAlchemy then M.RefreshAlchemy() end;if M.RefreshWorkspace then M.RefreshWorkspace() end end})
+M.PriceQueue=Q
 function M.RefreshRecipePrices(recipe,callback)
     if not recipe or not recipe.itemID then return false,"Select a recipe first." end
     local ids={recipe.itemID}; for _,mat in ipairs(recipe.mats or {}) do if not (M.VendorMaterial and M.VendorMaterial(mat.id)) then ids[#ids+1]=mat.id end end
@@ -116,12 +132,24 @@ function M.RefreshRecipePrices(recipe,callback)
             items[#items+1]={key={itemID=key.itemID,itemLevel=key.itemLevel or 0,itemSuffix=0,battlePetSpeciesID=0},name=name or newest and newest.name or ("Item "..id),link=link or newest and newest.link}
         end
     end
+    if Q.Enqueue then return Q:Enqueue(items,callback) end
     return Q:Start(items,callback)
 end
 function M.RefreshMarketItem(key,callback)
     local id=M.Key(key); if not id then return false,"Select an item first." end
     local item=M.market.items[id]
-    return Q:Start({{key={itemID=key.itemID,itemLevel=key.itemLevel or 0,itemSuffix=key.itemSuffix or 0,battlePetSpeciesID=key.battlePetSpeciesID or 0},name=item and item.name or ("Item "..key.itemID),link=item and item.link}},callback)
+    return Q:Enqueue({{key={itemID=key.itemID,itemLevel=key.itemLevel or 0,itemSuffix=key.itemSuffix or 0,battlePetSpeciesID=key.battlePetSpeciesID or 0},name=item and item.name or ("Item "..key.itemID),link=item and item.link}},callback)
+end
+function M.RefreshTradeItems(ids,callback)
+    local needed={}
+    for _,id in ipairs(ids) do
+        local s=M.TradeSnapshot and M.TradeSnapshot(id)
+        if not (M.VendorMaterial and M.VendorMaterial(id)) and (not s or not s.full or time()-s.time>300) then needed[#needed+1]=id end
+    end
+    if #needed==0 then return true,"All selected prices are fresh." end
+    local recipe={itemID=needed[1],mats={}}
+    for i=2,#needed do recipe.mats[#recipe.mats+1]={id=needed[i],count=1} end
+    return M.RefreshRecipePrices(recipe,callback)
 end
 M.CancelRecipeRefresh=function() Q:Cancel() end
 M.RecipeRefreshOwns=function(key,commodity) return Q:Owns(key,commodity) end

@@ -45,6 +45,7 @@ function M.RecordShoppingPurchase(lot,context)
     lot.shoppingPlanID=context.planID;lot.shoppingRecipeID=p.recipe.id
     if M.RefreshCraftShopping then M.RefreshCraftShopping() end
     if M.RefreshCraftCosts then M.RefreshCraftCosts() end
+    if M.RefreshWorkspace then M.RefreshWorkspace() end
     return true
 end
 function M.ShoppingTotals(plan,itemID)
@@ -55,6 +56,7 @@ function M.ShoppingTotals(plan,itemID)
     return quantity,cost
 end
 function M.OpenShoppingMaterial(itemID)
+    if M.PrepareAHAction then local ok,msg=M.PrepareAHAction();if not ok then return false,msg end end
     local plan=M.account and M.account.activeShoppingPlan
     if not plan or not plan.needs[itemID] then return false,"Start a shopping plan first." end
     local vendor=M.VendorMaterial and M.VendorMaterial(itemID)

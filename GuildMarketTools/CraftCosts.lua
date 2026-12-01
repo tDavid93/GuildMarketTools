@@ -54,7 +54,14 @@ function M.RecordCraftBatch(recipe,crafts,output,now)
     local batch={recipeID=recipe.id,itemID=recipe.itemID,name=recipe.name,crafts=crafts,quantity=output,cost=plan.cost,time=now,outputLotID=lot.lotID,allocations=plan.allocations}
     local shopping=M.account.activeShoppingPlan
     if shopping and shopping.recipe.id==recipe.id and shopping.includeSetup and not shopping.setupUsed then batch.setupPlanID=shopping.id;shopping.setupUsed=true end
-    table.insert(M.account.craftBatches,1,batch);return batch
+    local trade=M.account.tradePlan
+    if trade then for i,e in ipairs(trade.entries) do if e.recipe.id==recipe.id then
+        batch.tradeRecipe=e.recipe;batch.tradeRemoved=math.min(e.crafts,crafts)
+        e.crafts=e.crafts-batch.tradeRemoved;if e.crafts==0 then table.remove(trade.entries,i) end;break
+    end end end
+    table.insert(M.account.craftBatches,1,batch)
+    if M.RefreshWorkspace then M.RefreshWorkspace() end
+    return batch
 end
 function M.UndoCraftBatch(batch)
     local batches=M.account.craftBatches or {};if not batch or batches[1]~=batch then return false,"Only the most recent batch can be undone." end
@@ -64,7 +71,10 @@ function M.UndoCraftBatch(batch)
     for _,a in ipairs(batch.allocations) do for _,lot in ipairs(M.account.ledger) do if lot.lotID==a.lotID then lot.craftUsed=(lot.craftUsed or 0)-a.quantity;break end end end
     local shopping=batch.setupPlanID and M.account.shoppingPlans and M.account.shoppingPlans[batch.setupPlanID]
     if shopping then shopping.setupUsed=nil end
-    table.remove(M.account.ledger,index);table.remove(batches,1);return true
+    table.remove(M.account.ledger,index);table.remove(batches,1)
+    if batch.tradeRecipe and batch.tradeRemoved and M.AddTradeRecipe then M.AddTradeRecipe(batch.tradeRecipe,batch.tradeRemoved) end
+    if M.RefreshWorkspace then M.RefreshWorkspace() end
+    return true
 end
 function M.CraftSaleEstimate(cost,quantity,price,fee,reserve)
     local unit=cost/quantity;local factor=1-fee/100

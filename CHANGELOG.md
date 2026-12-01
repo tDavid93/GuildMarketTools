@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 — 2026-12-01
+
+- Add a four-stage trading workspace with shared recipe plans, budgets, ingredient routes and persistent limits.
+- Add quantity/depth quotes, whole-stack accounting, recursive learned intermediate recipes and distinct cash/replacement/recorded basis.
+- Coordinate own price searches with a deduplicated queue, external full-scan guard, visible state, cancellation and timeouts.
+- Add configurable conservative AHledger stock scenarios with own-auction and bag-stock checks.
+- Add user-requested sale-invoice reconciliation, duplicate/variant holds, manual lost-deposit entries and realized results.
+- Integrate recorded craft batches and undo with the shared plan; preserve existing profession, deal and vendor pages.
+- No dependency changes. Optional AHledger supplies market-pace estimates. Native purchases still require user confirmation; planning caps are not buy guards.
+- Lua 5.1 and synthetic regression tests pass. No live-client verification claimed; estimate and invoice limitations documented in both guides.
+
 ## 2.1.9 — 2026-12-01
 
 - Stop restarting Vendor Deals snapshot processing on every full-scan/item-data notification, especially while hidden.

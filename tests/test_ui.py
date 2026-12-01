@@ -39,7 +39,7 @@ C_Timer={After=function(_,f) f() end}; GetItemInfo=function() return 'Item' end
 C_AuctionHouse={GetBrowseResults=function() return {} end}
 function fire(event) local copy={unpack(frames)}; for _,f in ipairs(copy) do if f.scripts.OnEvent then f.scripts.OnEvent(f,event) end end end
 """)
-for n in ['MarketCore.lua','UI.lua','CraftRequirements.lua','VendorBuyer.lua','VendorDeals.lua','MarketDepth.lua','AHledgerBridge.lua','Alchemy.lua','Market.lua']:
+for n in ['MarketCore.lua','UI.lua','CraftRequirements.lua','VendorBuyer.lua','VendorDeals.lua','MarketDepth.lua','AHledgerBridge.lua','Alchemy.lua','TradingPlan.lua','TradeReceipts.lua','CraftCosts.lua','TradingWorkspace.lua','Market.lua']:
  l.execute(root.joinpath(n).read_text(encoding='utf-8-sig'))
 l.execute("""
 fire('PLAYER_LOGIN')
@@ -97,3 +97,21 @@ frame.gmtPager.page=3; page=M.UI.Page(frame,list,function() end); assert(#page==
 frame.gmtPager.page=99; page=M.UI.Page(frame,{},function() end); assert(#page==0 and frame.gmtPager.page==1)
 """)
 print('PASS: all seven pages construct/render, legacy Alchemy migration, profession selector, nil-safe numeric sorting, bounded pagination and empty-page clamp. Mocked WoW UI, not visual verification.')
+
+l.execute("""
+GetItemCount=function() return 0 end
+M=GuildMarketTools
+for _,tab in ipairs({'Opportunities','Plan','Materials','Results'}) do M.ShowWorkspace(tab) end
+assert(named.GuildMarketWorkspace)
+M.ShowWorkspace('Opportunities',M.account.professions[171].recipes[1])
+buttons['Add to plan'].scripts.OnClick()
+assert(#M.TradePlan().entries==1)
+M.ShowWorkspace('Plan')
+buttons['Toggle setup costs'].scripts.OnClick()
+M.ShowWorkspace('Materials')
+M.ShowWorkspace('Results')
+buttons['Read invoices'].scripts.OnClick()
+assert(named.GuildMarketWorkspace:IsShown())
+M.OpenTab('Deals');assert(not named.GuildMarketWorkspace:IsShown())
+""")
+print('PASS: trading workspace four tabs, recipe add, setup toggle, invoice gate, legacy navigation')

@@ -216,6 +216,7 @@ do
         end
     end
     local function categorySearch(more)
+        if GuildMarketTools.PrepareAHAction then local ok,msg=GuildMarketTools.PrepareAHAction();if not ok then status:SetText(msg);return end end
         if not opened then status:SetText("Open the auction house first."); return end
         if InCombatLockdown and InCombatLockdown() then status:SetText("Leave combat before searching."); return end
         if buyer and (buyer.state=="pending" or buyer.state=="querying") then

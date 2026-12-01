@@ -40,6 +40,7 @@ function M.CreateVendorBuyer(api,env)
     end
     function B:Verify(key,maxUnit)
         if self.pending or self.state=="querying" then return end
+        if M.PrepareAHAction then local ok,msg=M.PrepareAHAction();if not ok then update("idle",msg);return end end
         self:Cancel()
         self.maxUnit=maxUnit
         if not valid(maxUnit) then update("idle","No verified snapshot price ceiling. Load fresh candidates."); return end

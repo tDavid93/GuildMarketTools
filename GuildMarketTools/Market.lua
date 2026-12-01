@@ -93,6 +93,7 @@ local function details(key,commodity)
     batch()
 end
 local function search(item)
+    if M.PrepareAHAction then local ok,msg=M.PrepareAHAction();if not ok then message(msg);return end end
     if not opened then message("Open the auction house first."); return end
     if InCombatLockdown() then message("Leave combat before opening auctions."); return end
     local ah=AuctionHouseFrame
@@ -301,6 +302,7 @@ local function build()
     panel:SetScript("OnShow",function() render(); selection() end)
 end
 show=function()
+    if M.HideWorkspace then M.HideWorkspace() end
     if not initialized then message("Wait until login is complete."); return end
     if M.HideAlchemy then M.HideAlchemy() end
     if not panel then build() end
@@ -336,13 +338,13 @@ events:SetScript("OnEvent",function(_,event,a,b)
         end
         GuildMarketToolsDB=GuildMarketToolsDB or copy(AngusMarketDB) or {}
         local realm=GetRealmName(); local faction=UnitFactionGroup("player") or "Unknown"
-        M.Init(GuildMarketToolsDB,realm..":"..faction,realm..":"..UnitName("player"),now()); initialized=true; hooks(); if M.CreateMinimapLauncher then M.CreateMinimapLauncher(show) end
+        M.Init(GuildMarketToolsDB,realm..":"..faction,realm..":"..UnitName("player"),now()); initialized=true; hooks(); if M.CreateMinimapLauncher then M.CreateMinimapLauncher(function() if M.ShowWorkspace then M.ShowWorkspace() else show() end end) end
     elseif not initialized then return
     elseif event=="AUCTION_HOUSE_SHOW" then
         opened=true
         if not launcher then
             local parent=AuctionHouseFrame or UIParent
-            launcher=button(parent,"|TInterface\\Icons\\INV_Misc_Coin_01:16:16|t Market Tools",160,0,0,show)
+            launcher=button(parent,"|TInterface\\Icons\\INV_Misc_Coin_01:16:16|t Market Tools",160,0,0,function() if M.ShowWorkspace then M.ShowWorkspace() else show() end end)
             launcher:ClearAllPoints()
             launcher:SetPoint("TOPRIGHT",parent,"TOPRIGHT",-36,-2)
             launcher:SetScript("OnEnter",function(self)
@@ -394,4 +396,4 @@ end
 M.HideMarket=function() if panel then panel:Hide() end end
 SLASH_GUILDMARKETTOOLS1="/gmtools"
 SLASH_GUILDMARKETTOOLS2="/guildmarket"
-SlashCmdList.GUILDMARKETTOOLS=show
+SlashCmdList.GUILDMARKETTOOLS=function() if M.ShowWorkspace then M.ShowWorkspace() else show() end end
