@@ -10,7 +10,7 @@ function M.DepthStats(snapshot)
             if not level then level={price=r.price,quantity=0};grouped[r.price]=level;d.levels[#d.levels+1]=level end
             level.quantity=level.quantity+r.quantity
             d.units=d.units+r.quantity;d.value=d.value+r.price*r.quantity
-            if r.auctionID then d.listings=d.listings+1 else exact=false end
+            if r.auctionID and not r.grouped then d.listings=d.listings+1 else exact=false end
         end
     end
     if not exact then d.listings=nil end

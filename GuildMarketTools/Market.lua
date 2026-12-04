@@ -81,9 +81,8 @@ local function details(key,commodity)
         for i=index,last do
             local r=get(arg,i)
             if r and M.Positive(r.quantity) and (commodity or M.Key(r.itemKey)==id) then
-                rows[#rows+1]={price=commodity and r.unitPrice or (r.buyoutAmount and r.buyoutAmount/r.quantity),
-                    quantity=r.quantity,own=r.containsOwnerItem or r.containsAccountItem,
-                    auctionID=not commodity and r.auctionID or nil}
+                local row=M.NormalizeAuctionResult(r,commodity)
+                if row then rows[#rows+1]=row end
             end
         end
         index=last+1
@@ -161,6 +160,12 @@ local function selection()
     if tab=="Ledger" then
         local lot=selected; local remain,profit=M.Balance(lot)
         panel.detail:SetText(lot.name.."\nBought: "..lot.quantity.." for "..money(lot.cost).."\nRemaining: "..remain.."\nRealized P/L: "..money(profit).."\n"..lot.source.."\n"..date("%d %b %H:%M",lot.time))
+        if lot.reviewRequired then
+            panel.detail:SetText(lot.name.."\nREVIEW REQUIRED\n"..lot.reviewRequired.."\nOriginal: "..lot.quantity.." for "..money(lot.cost).."\nExcluded from profit and craft stock.")
+            setField("quantity","Verified purchased quantity","",-270)
+            setField("total","Verified TOTAL paid (gold)",lot.cost/10000,-325)
+            panel.actions.correct:Show();panel.actions.undo:Show();return
+        end
         setField("quantity","Quantity sold",remain,-270)
         setField("total","Net received (gold), after all fees","",-325)
         panel.actions.sale:Show(); panel.actions.undo:Show(); return
@@ -215,7 +220,7 @@ render=function()
         local r=visible[i]; local values
         if tab=="Ledger" then
             local remain,profit=M.Balance(r)
-            values={r.name,money(r.cost),remain,money(profit),date("%d %b %H:%M",r.time)}
+            values={(r.reviewRequired and "[REVIEW] " or "")..r.name,money(r.cost),r.reviewRequired and "?" or remain,r.reviewRequired and "Excluded" or money(profit),date("%d %b %H:%M",r.time)}
         else
             values={r.item.name,money(r.price),money(r.reference),money(r.profit),math.floor((t-r.time)/60).."m"}
             if tab=="History" then values[4]=r.days
@@ -281,6 +286,10 @@ local function build()
             message("Purchase recorded. Do not duplicate an automatic journal entry."); fields.total:SetText("")
         else message("Enter the purchased quantity and the actual total paid.") end
     end)
+    panel.actions.correct=button(panel,"Correct reviewed purchase",280,850,-380,function()
+        local ok,msg=M.CorrectPurchase(selected,inputNumber("quantity"),inputNumber("total",10000),now())
+        message(msg);redraw();selection()
+    end)
     panel.actions.sale=button(panel,"Record sale / vendor proceeds",280,850,-380,function()
         if M.Sale(selected,inputNumber("quantity"),inputNumber("total",10000),now()) then redraw(); selection()
         else message("Enter a valid remaining quantity and actual net proceeds.") end
@@ -311,8 +320,9 @@ end
 local function hooks()
     if not api or not hooksecurefunc then return end
     if api.PlaceBid then hooksecurefunc(api,"PlaceBid",function(id,amount)
+        pending[id]=nil
         local r=M.auctions[id] or (M.FindShoppingAuction and M.FindShoppingAuction(id,amount))
-        if r and amount==r.cost then pending[id]={row=r,time=now(),shopping=M.GetShoppingContext and M.GetShoppingContext(r.key.itemID)} end
+        if r and now()>=r.time and now()-r.time<=300 and amount==r.cost then pending[id]={row=r,time=now(),shopping=M.GetShoppingContext and M.GetShoppingContext(r.key.itemID)} end
     end) end
     if api.StartCommoditiesPurchase then hooksecurefunc(api,"StartCommoditiesPurchase",function(id,quantity)
         pending.commodity={id=id,quantity=quantity,time=now(),shopping=M.GetShoppingContext and M.GetShoppingContext(id)}

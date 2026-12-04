@@ -33,7 +33,7 @@ step(.5);assert(#requests==0);ready=true;step(.5);assert(requests[1]==1)
 q:Event('ITEM_SEARCH_RESULTS_UPDATED',{itemID=999});assert(not M.market.items['999:0:0:0'])
 full=false;q:Event('ITEM_SEARCH_RESULTS_UPDATED',{itemID=1});assert(more==1 and not M.market.items['1:0:0:0'])
 full=true;listings={{itemKey={itemID=1},quantity=2,buyoutAmount=1000,auctionID=10}}
-q:Event('ITEM_SEARCH_RESULTS_UPDATED',{itemID=1});assert(M.market.items['1:0:0:0'].price==500)
+q:Event('ITEM_SEARCH_RESULTS_UPDATED',{itemID=1});assert(M.market.items['1:0:0:0'].price==1000)
 step(.3);assert(requests[2]==2)
 listings={{quantity=10,unitPrice=100}};q:Event('COMMODITY_SEARCH_RESULTS_UPDATED',2);step(.3)
 assert(not q.active and M.market.items['2:0:0:0'].price==100)

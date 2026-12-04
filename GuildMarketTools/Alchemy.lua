@@ -95,7 +95,7 @@ function M.AlchemyPrices(items,unavailable)
     local prices={}
     for key,v in pairs(items or {}) do
         local k=v.key
-        if k and (k.itemSuffix or 0)==0 and (k.battlePetSpeciesID or 0)==0 and M.Positive(v.price) and type(v.time)=="number" then
+        if k and not v.needsPriceRefresh and (k.itemSuffix or 0)==0 and (k.battlePetSpeciesID or 0)==0 and M.Positive(v.price) and type(v.time)=="number" then
             local old=prices[k.itemID]
             if not old or v.time>old.time then
                 prices[k.itemID]={price=v.price,time=v.time,name=v.name,unavailable=unavailable and unavailable[key]}

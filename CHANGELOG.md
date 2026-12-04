@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 — 2026-12-04
+
+- Fix grouped non-commodity unit prices and single-item purchase quantities across passive/queued searches, shopping, craft quotes and vendor verification.
+- Quarantine ambiguous legacy purchases and dependent craft costs; preserve originals and provide audited Ledger correction. Archive potentially corrupt price history and require refresh.
+- Add /gmspread: complete fresh depth, cumulative buy costs, cash reserve, total-profit/ROI/quantity limits and 10% price-down stress test. No trade automation.
+- Add per-item realized results, invoice/manual profit separation and explicit review exclusions; keep unsold basis and returned deposits out of realized income.
+- Add grouped-purchase event, migration, spread and realized-profit regression tests. Lua 5.1 and mocked UI/API checks; no live WoW verification.
+- No dependency changes.
+
 ## 2.3.0 — 2026-12-01
 
 - Open Professions from the AH/minimap launcher and main command.

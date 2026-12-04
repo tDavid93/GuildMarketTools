@@ -73,7 +73,8 @@ function M.CreateProfessionRefresh(api,env)
         for i=1,(count(target) or 0) do
             local r=get(target,i)
             if r and M.Positive(r.quantity) and (commodity or (r.itemKey and M.Key(r.itemKey)==M.Key(key))) then
-                rows[#rows+1]={price=commodity and r.unitPrice or (r.buyoutAmount and r.buyoutAmount/r.quantity),quantity=r.quantity,own=r.containsOwnerItem or r.containsAccountItem,auctionID=not commodity and r.auctionID or nil}
+                local row=M.NormalizeAuctionResult(r,commodity)
+                if row then rows[#rows+1]=row end
             end
         end
         if commodity then M.MarkCommodity(key.itemID); key={itemID=key.itemID} end

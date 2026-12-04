@@ -15,6 +15,7 @@ function M.ApplyInvoice(v)
     if M.account.tradeReceipts[v.signature] then return false,"Already seen / repeated signature; reconcile manually in Ledger." end
     local lots,key,available={},nil,0
     for _,lot in ipairs(M.account.ledger) do
+        if lot.name==v.name and lot.reviewRequired then return false,"Purchase quantity needs Ledger review first." end
         if lot.name==v.name and M.Balance(lot)>0 then
             local k=M.Key(lot.key)
             if key and key~=k then return false,"Ambiguous item variants; use Ledger." end
@@ -27,7 +28,7 @@ function M.ApplyInvoice(v)
     for _,lot in ipairs(lots) do
         local n=math.min(left,(M.Balance(lot)))
         if n>0 then local amount=n==left and net or math.floor(v.net*n/v.quantity)
-            M.Sale(lot,n,amount,v.time);left=left-n;net=net-amount
+            M.Sale(lot,n,amount,v.time,"invoice");left=left-n;net=net-amount
         end
     end
     M.account.tradeReceipts[v.signature]={time=v.time,quantity=v.quantity,net=v.net}

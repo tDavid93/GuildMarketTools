@@ -39,7 +39,7 @@ C_Timer={After=function(_,f) f() end}; GetItemInfo=function() return 'Item' end
 C_AuctionHouse={GetBrowseResults=function() return {} end}
 function fire(event) local copy={unpack(frames)}; for _,f in ipairs(copy) do if f.scripts.OnEvent then f.scripts.OnEvent(f,event) end end end
 """)
-for n in ['MarketCore.lua','UI.lua','CraftRequirements.lua','VendorBuyer.lua','VendorDeals.lua','MarketDepth.lua','AHledgerBridge.lua','Alchemy.lua','TradingPlan.lua','TradeReceipts.lua','CraftCosts.lua','TradingWorkspace.lua','Market.lua']:
+for n in ['MarketCore.lua','UI.lua','CraftRequirements.lua','VendorBuyer.lua','VendorDeals.lua','MarketDepth.lua','AHledgerBridge.lua','Alchemy.lua','TradingPlan.lua','TradeReceipts.lua','CraftCosts.lua','TradingWorkspace.lua','SpreadFinder.lua','Market.lua']:
  l.execute(root.joinpath(n).read_text(encoding='utf-8-sig'))
 l.execute("""
 fire('PLAYER_LOGIN')
@@ -134,3 +134,12 @@ professionPlan.scripts.OnClick();assert(f:IsShown())
 M.OpenTab('Deals');assert(not f:IsShown())
 """)
 print('PASS: profession landing, unified plan, edit/count validation, recalculated materials, planned batch count, removal, migration and navigation')
+
+l.execute("""
+GuildMarketTools.ShowSpreads()
+assert(named.GuildMarketSpreads)
+buttons['Apply'].scripts.OnClick()
+GuildMarketTools.ShowWorkspace('Results')
+assert(named.GuildMarketWorkspace.resultsText:GetText():find('Invoice%-backed profit'))
+""")
+print('PASS: spread finder and per-item profit UI smoke')

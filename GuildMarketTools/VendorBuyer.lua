@@ -34,9 +34,9 @@ function M.CreateVendorBuyer(api,env)
         if type(link)~="string" then return end
         local name,vendor=env.item(link)
         if not name or not valid(vendor) then return end
-        local gain=vendor*r.quantity-r.buyoutAmount
-        if gain<100 or not affordable(r.buyoutAmount) or (B.maxUnit and r.buyoutAmount>B.maxUnit*r.quantity) then return end
-        return {id=r.auctionID,key=key,link=link,name=name,count=r.quantity,cost=r.buyoutAmount,gain=gain}
+        local gain=vendor-r.buyoutAmount
+        if gain<100 or not affordable(r.buyoutAmount) or (B.maxUnit and r.buyoutAmount>B.maxUnit) then return end
+        return {id=r.auctionID,key=key,link=link,name=name,count=1,cost=r.buyoutAmount,gain=gain}
     end
     function B:Verify(key,maxUnit)
         if self.pending or self.state=="querying" then return end

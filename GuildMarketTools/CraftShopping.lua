@@ -34,7 +34,7 @@ function M.FindShoppingAuction(auctionID,amount)
         local r=api.GetItemSearchResultInfo(key,i)
         if r and r.auctionID==auctionID and r.buyoutAmount==amount and M.Positive(r.quantity)
             and r.itemKey and r.itemKey.itemID==plan.selectedItem and not r.containsOwnerItem and not r.containsAccountItem then
-            return {key=copy(r.itemKey),quantity=r.quantity,cost=amount,name=plan.selectedName,link=r.itemLink,time=time()}
+            return {key=copy(r.itemKey),quantity=1,cost=amount,name=plan.selectedName,link=r.itemLink,time=time()}
         end
     end
 end
@@ -51,7 +51,7 @@ end
 function M.ShoppingTotals(plan,itemID)
     local quantity,cost=0,0
     for _,lot in ipairs(M.account.ledger) do
-        if lot.shoppingPlanID==plan.id and lot.key.itemID==itemID then quantity=quantity+lot.quantity;cost=cost+lot.cost end
+        if not lot.reviewRequired and lot.shoppingPlanID==plan.id and lot.key.itemID==itemID then quantity=quantity+lot.quantity;cost=cost+lot.cost end
     end
     return quantity,cost
 end

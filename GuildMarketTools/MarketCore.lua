@@ -17,6 +17,7 @@ function M.Init(db,scope,character,now)
     M.market.commodities=M.market.commodities or {}
     M.settings=db.settings or {fee=5,discount=30,minProfit=1000,deposit=0}; db.settings=M.settings
     M.current={}; M.auctions={}; M.unavailable={}; M.now=now
+    M.MigrateAccounting(now)
     for id,item in pairs(M.market.items) do
         if now-(item.time or 0)>30*DAY and not M.market.watch[id] then M.market.items[id]=nil end
     end
@@ -77,7 +78,7 @@ function M.Observe(key,price,quantity,now,name,link)
     M.unavailable[id]=nil
     M.market.items[id]=item
     item.name=name or item.name or ("Item "..key.itemID); item.link=link or item.link
-    item.price=price; item.quantity=quantity; item.time=now
+    item.price=price; item.quantity=quantity; item.time=now; item.needsPriceRefresh=nil
     local day=math.floor(now/DAY); local h=item.history
     if h[#h] and h[#h].day==day then h[#h].price=math.min(h[#h].price,price)
     else h[#h+1]={day=day,price=price} end
@@ -98,13 +99,14 @@ function M.Detail(key,rows,full,now,name,link)
     local quantity=0
     for _,r in ipairs(clean) do
         quantity=quantity+r.quantity
-        if r.auctionID then M.auctions[r.auctionID]={key=key,quantity=r.quantity,cost=r.price*r.quantity,name=name,link=link,time=now} end
+        if r.auctionID then M.auctions[r.auctionID]={key=key,quantity=r.purchaseQuantity or r.quantity,cost=r.price*(r.purchaseQuantity or r.quantity),name=name,link=link,time=now} end
     end
     M.Observe(key,clean[1].price,quantity,now,name,link)
 end
 function M.Deal(id,now)
     local item=M.market.items[id]; if not item then return end
     local historical,days=M.HistoryReference(item,now)
+    if item.needsPriceRefresh then historical=nil;days=0 end
     local snapshot=M.current[id]; local fresh=snapshot and now-snapshot.time<=300 and #snapshot.rows>0
     local price,qty,peer,nextPrice,below,ownCost=item.price,nil,nil,nil,nil,nil
     if fresh then
@@ -137,7 +139,7 @@ function M.Deal(id,now)
         source=peer and (historical and "Peers + history" or "Loaded peers") or "History",
         partial=not (fresh and snapshot.full),time=fresh and snapshot.time or item.time,
         unavailable=M.unavailable[id]~=nil,
-        watched=watch and not M.unavailable[id] and now-item.time<=900 and price<=watch.cap or false}
+        watched=watch and not item.needsPriceRefresh and not M.unavailable[id] and now-item.time<=900 and price<=watch.cap or false}
 end
 function M.Candidates(now)
     local result={}
@@ -156,17 +158,74 @@ function M.Purchase(key,quantity,cost,now,source,receipt)
     if not M.Key(key) or not positive(quantity) or quantity%1~=0 or not positive(cost) or cost<1 then return false end
     if receipt and M.account.seen[receipt] then return false end
     local id=M.Key(key); local item=M.market.items[id]
-    local lot={key=key,name=item and item.name or ("Item "..key.itemID),quantity=quantity,cost=math.floor(cost),time=now,source=source,sales={}}
+    local lot={key=key,name=item and item.name or ("Item "..key.itemID),quantity=quantity,cost=math.floor(cost),time=now,source=source,sales={},accountingVersion=2}
     table.insert(M.account.ledger,1,lot)
     if receipt then M.account.seen[receipt]=now end
     return lot
 end
 function M.Balance(lot)
+    if lot.reviewRequired then return 0,0,0 end
     local sold,received=0,0
     for _,s in ipairs(lot.sales) do sold=sold+s.quantity; received=received+s.net end
     return lot.quantity-sold-(lot.craftUsed or 0),received-lot.cost*sold/lot.quantity,received
 end
-function M.Sale(lot,quantity,net,now)
+function M.Sale(lot,quantity,net,now,evidence)
     if not positive(quantity) or quantity%1~=0 or type(net)~="number" or net<0 or net>=1e12 or net~=net or quantity>M.Balance(lot) then return false end
-    lot.sales[#lot.sales+1]={quantity=quantity,net=math.floor(net),time=now}; return true
+    lot.sales[#lot.sales+1]={quantity=quantity,net=math.floor(net),time=now,evidence=evidence or "manual"}; return true
+end
+
+-- Forever ItemBuyFrame buys one auctionID at buyoutAmount. Result quantity is
+-- grouped supply; commodities have their own quantity-confirmation API.
+function M.NormalizeAuctionResult(r,commodity)
+    if not r or not positive(r.quantity) or r.quantity%1~=0 then return end
+    local price=commodity and r.unitPrice or r.buyoutAmount
+    if not positive(price) then return end
+    return {price=price,quantity=r.quantity,purchaseQuantity=not commodity and 1 or nil,
+        grouped=not commodity or nil,own=r.containsOwnerItem or r.containsAccountItem,
+        auctionID=not commodity and r.auctionID or nil}
+end
+function M.MigrateAccounting(now)
+    -- Keep original records for reconciliation. Never guess how many were bought.
+    for _,account in pairs(M.db.characters) do
+        for _,lot in ipairs(account.ledger or {}) do
+            if not lot.accountingVersion and lot.source=="Confirmed AH purchase" and lot.quantity>1 then
+                lot.reviewRequired="Legacy grouped quantity: verify actual purchased count and total paid"
+            end
+        end
+        local changed=true
+        while changed do
+            changed=false
+            local bad={};for _,lot in ipairs(account.ledger or {}) do if lot.reviewRequired and lot.lotID then bad[lot.lotID]=true end end
+            for _,batch in ipairs(account.craftBatches or {}) do
+                for _,input in ipairs(batch.allocations or {}) do if bad[input.lotID] then
+                    for _,lot in ipairs(account.ledger or {}) do
+                        if lot.lotID==batch.outputLotID and not lot.reviewRequired then
+                            lot.reviewRequired="Craft cost depends on a legacy quantity needing review";changed=true
+                        end
+                    end
+                end end
+            end
+        end
+    end
+    for _,market in pairs(M.db.markets) do
+        if not market.priceSchema then
+            for _,item in pairs(market.items or {}) do
+                if not (market.commodities and market.commodities[item.key.itemID]) then
+                    item.legacyHistory=item.history;item.history={};item.needsPriceRefresh=true
+                end
+            end
+            market.priceSchema=2
+        end
+    end
+end
+function M.CorrectPurchase(lot,quantity,cost,now)
+    if not lot or not lot.reviewRequired or not positive(quantity) or quantity%1~=0
+        or not positive(cost) or cost%1~=0 then return false,"Enter verified quantity and total paid." end
+    if (lot.craftUsed or 0)>0 then return false,"Undo dependent craft batches first; their cost basis also needs review." end
+    local sold=0;for _,v in ipairs(lot.sales or {}) do sold=sold+v.quantity end
+    if quantity<sold then return false,"Recorded sales exceed corrected purchase quantity; reconcile sales first." end
+    lot.corrections=lot.corrections or {}
+    lot.corrections[#lot.corrections+1]={quantity=lot.quantity,cost=lot.cost,reason=lot.reviewRequired,time=now}
+    lot.quantity=quantity;lot.cost=cost;lot.accountingVersion=2;lot.reviewRequired=nil
+    return true,"Purchase corrected from your verified figures."
 end

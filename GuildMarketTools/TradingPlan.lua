@@ -63,7 +63,7 @@ function M.QuantityQuote(id,quantity,now,cap)
     for _,r in ipairs(rows) do
         if q.filled>=quantity then break end
         if not cap or r.price<=cap then
-            local take=r.auctionID and r.quantity or math.min(r.quantity,quantity-q.filled)
+            local take=r.auctionID and not r.grouped and r.quantity or math.min(r.quantity,quantity-q.filled)
             q.filled=q.filled+take;q.cost=q.cost+take*r.price;q.highest=r.price
         end
     end
@@ -189,14 +189,34 @@ function M.RecommendTrade(r,now)
     return {crafts=n,profit=result.profit,reason="Scenario: "..math.floor(p.share*100).."% market share for "..p.days.." days; not a sales forecast. Bags and your listed stock deducted."}
 end
 function M.TradeResults()
-    local out={revenue=0,profit=0,stockCost=0,quantity=0,fees=0}
-    for _,lot in ipairs(M.account.ledger) do local balance,profit,revenue=M.Balance(lot)
-        out.quantity=out.quantity+balance;out.stockCost=out.stockCost+balance*lot.cost/lot.quantity
-        out.profit=out.profit+profit;out.revenue=out.revenue+revenue
+    local out={revenue=0,profit=0,stockCost=0,quantity=0,fees=0,invoiceProfit=0,invoiceRevenue=0,
+        manualProfit=0,reviewCount=0,reviewCost=0,items={}}
+    local byKey={}
+    for _,lot in ipairs(M.account.ledger) do
+        if lot.reviewRequired then out.reviewCount=out.reviewCount+1;out.reviewCost=out.reviewCost+lot.cost
+        else
+            local key=M.Key(lot.key);local row=byKey[key]
+            if not row then row={id=key,name=lot.name,sold=0,revenue=0,cost=0,profit=0,stock=0,stockCost=0,invoiceProfit=0,manualProfit=0,wait=0};byKey[key]=row end
+            local balance,profit,revenue=M.Balance(lot)
+            row.stock=row.stock+balance;row.stockCost=row.stockCost+balance*lot.cost/lot.quantity
+            out.quantity=out.quantity+balance;out.stockCost=out.stockCost+balance*lot.cost/lot.quantity
+            out.profit=out.profit+profit;out.revenue=out.revenue+revenue
+            for _,sale in ipairs(lot.sales or {}) do
+                local cost=lot.cost*sale.quantity/lot.quantity;local gain=sale.net-cost
+                row.sold=row.sold+sale.quantity;row.revenue=row.revenue+sale.net;row.cost=row.cost+cost;row.profit=row.profit+gain
+                row.wait=row.wait+math.max(0,(sale.time or lot.time)-lot.time)*sale.quantity
+                if sale.evidence=="invoice" then
+                    row.invoiceProfit=row.invoiceProfit+gain;out.invoiceProfit=out.invoiceProfit+gain;out.invoiceRevenue=out.invoiceRevenue+sale.net
+                else row.manualProfit=row.manualProfit+gain;out.manualProfit=out.manualProfit+gain end
+            end
+        end
     end
+    for _,row in pairs(byKey) do row.averageHours=row.sold>0 and row.wait/row.sold/3600 or nil;out.items[#out.items+1]=row end
+    table.sort(out.items,function(a,b) if a.profit==b.profit then return a.id<b.id end return a.profit>b.profit end)
     for _,f in ipairs(M.account.tradeExpenses or {}) do out.fees=out.fees+f.amount end
     out.profit=out.profit-out.fees;return out
 end
+
 local f=CreateFrame("Frame");f:RegisterEvent("OWNED_AUCTIONS_UPDATED")
 f:SetScript("OnEvent",function()
     local api=C_AuctionHouse

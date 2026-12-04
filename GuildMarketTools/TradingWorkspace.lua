@@ -115,12 +115,17 @@ render=function()
         frame.notes:SetText("Replacement cost: "..(result.complete and money(result.cost) or "incomplete").." | "..(result.withinBudget and "Within budget" or "Check prices / budget")..". Asking prices do not guarantee sales."..(#result.warnings>0 and ("\n"..#result.warnings.." price / requirement issues - hover here for details.") or ""))
         frame.notesArea.warnings=result.warnings
     else
-        local rows={};for _,lot in ipairs(M.account.ledger) do if M.Balance(lot)>0 then rows[#rows+1]=lot end end
-        drawRows(frame.resultsPane,rows,{{"Recorded stock",290},{"Remaining",78},{"Cost basis",120}},widgets,nil,
-            function(r) return {r.name,M.Balance(r),money(M.Balance(r)*r.cost/r.quantity)} end,function(r)
-                notice="Minimum sale / unit: "..money(M.CraftSaleEstimate(r.cost/r.quantity,1,nil,M.settings.fee,M.settings.deposit).breakEven)
+        local t=M.TradeResults()
+        drawRows(frame.resultsPane,t.items,{{"Item / variant",220},{"Sold",48},{"Left",48},{"Realized P/L",150}},widgets,nil,
+            function(r) return {r.name,r.sold,r.stock,money(r.profit)} end,function(r)
+                notice=r.name..": net proceeds "..money(r.revenue).." | Sold cost "..money(r.cost).." | Stock cost "..money(r.stockCost)..
+                    " | Avg purchase-to-record "..(r.averageHours and string.format("%.1fh",r.averageHours) or "--")
             end)
-        local t=M.TradeResults();local lines={"Net sale proceeds: "..money(t.revenue),"Realized profit: "..money(t.profit),"Unsold cost basis: "..money(t.stockCost),"Lost deposits / fees: "..money(t.fees),"Only recorded transactions are included."}
+        local lines={"Net sale proceeds: "..money(t.revenue),"Realized profit after logged expenses: "..money(t.profit),
+            "Invoice-backed profit: "..money(t.invoiceProfit).." | Manual / legacy: "..money(t.manualProfit),
+            "Unsold cost basis: "..money(t.stockCost).." | Lost deposits: "..money(t.fees),
+            "Excluded for review: "..t.reviewCount.." lots (recorded cost "..money(t.reviewCost)..")",
+            "Item P/L excludes unallocated expenses. Invoice profit excludes returned deposits. Only recorded transactions included."}
         for _,v in ipairs(M.invoiceReview or {}) do lines[#lines+1]=v.name..": "..v.status end
         frame.resultsText:SetText(table.concat(lines,"\n\n"));frame.resultsText:SetShown(true)
         frame.notesArea.warnings=nil
@@ -144,6 +149,7 @@ function M.ShowWorkspace(tab,recipe)
         button("Professions",16,-34,140,function() frame:Hide();M.ShowAlchemy() end)
         controls.planTab=button("Crafting plan",166,-34,150,function() prefs().tab="Plan";render() end)
         controls.resultsTab=button("Results",326,-34,110,function() prefs().tab="Results";render() end)
+        button("Spread finder",446,-34,190,function() M.ShowSpreads() end)
         button("Deals / history",646,-34,150,function() frame:Hide();M.OpenTab("Deals") end)
         button("Vendor deals",806,-34,150,function() frame:Hide();M.ShowVendor() end)
         summary=M.UI.Text(frame,16);summary:SetPoint("TOPLEFT",16,-82);summary:SetSize(1008,26)

@@ -4,6 +4,17 @@
 
 Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felülete angol nyelvű; ez a dokumentum a magyar használati útmutató. Karakterspecifikus UI-t, billentyűkiosztást vagy táskabeállításokat nem tartalmaz.
 
+## Kereskedés és elszámolás (2.4.0)
+
+- **Spread finder** a gyártási tervből, vagy `/gmspread`. Nyitott AH-nál **Refresh tracked items**: a Watchlist és a megtanult receptek késztermékeit/alapanyagait a meglévő, védett soron keresztül frissíti. A játék saját AH-keresőjében megnyitott más tárgy teljes kínálata is bekerülhet.
+- Alapérték: legalább **5g becsült összprofit**, **20% ROI**, legfeljebb **25g pozíciónként**, **50g készpénztartalék**, **100 darab**. Átírható, Apply menti. A keret soronként érvényes; nem szabad minden találatot egyszerre megvenni ugyanabból a keretből.
+- Minden olcsóbb árszint teljes mennyiségét kifizeti a számítás. AH-jutalékot és a Settingsben megadott darabonkénti újralistázási tartalékot levonja; ha van, a múltbeli hirdetési ár korlátozza az eladási célt. Tízszázalékos áresés után sem lehet negatív a becslés. Csak teljes, legfeljebb ötperces kínálatból keres. Nem vásárol, nem hirdet és nem töröl automatikusan. A következő hirdetési ár nem bizonyított kereslet vagy eladási sebesség.
+- A **Results** tárgy/változat szerint mutatja az eladott mennyiséget, ténylegesen rögzített profitot és megmaradt bekerülési értéket. Külön látszik a levélből igazolt és a kézi/régi profit. Az elveszett letét egyszer kerül levonásra az összesítésből; a visszakapott letét nem eladási bevétel. A tárgysorok profitjából a tárgyhoz nem rendelt költség még nincs levonva. A vételtől a rögzítésig mért idő nem pontos eladási idő.
+- Postaládánál **Read invoices**, az aukciós levelek felvétele előtt. A nem azonosítható, ismétlődő és kétértelmű levelek kézi egyeztetést kérnek. A kész gyártást is rögzítsd, hogy az alapanyag bekerülési értéke átkerüljön a késztermékbe. Elveszett letét: **Log fee**.
+- Javítva a csoportos tárgytalálatok kezelése: a `quantity` kínálatot, a `buyoutAmount` egy tárgy vételárát jelenti. A keresés, craftárajánlat, vételi napló és vendor-ellenőrzés ezt követi. A commodity vétel továbbra is az igazolt mennyiséggel és teljes árral kerül be.
+- A régi, gyanús vételek megmaradnak, **[REVIEW]** jelöléssel. Készletük, profitjuk és függő craftköltségük kimarad az elszámolásból. Ledger: sor kijelölése, **ellenőrzött megvett darabszám és teljes kifizetett összeg**, majd **Correct reviewed purchase**. Az eredeti értékek megmaradnak a javítási naplóban. Felhasznált alapanyagnál előbb a függő craftokat kell visszavonni; túl sok naplózott eladásnál előbb az eladást egyeztetni. A táskában maradt mennyiségből ne tippelj. A korábbi osztási hibával érinthető ártörténet archiválva marad, új megfigyelés kell.
+- Nincs új addonfüggőség. Lua 5.1-es és szintetikus WoW API/UI tesztekkel ellenőrizve; élő játékbeli teszt még nem történt.
+
 ## Gyártási folyamat (2.3.0)
 
 A Market Tools a **Professions** oldalon nyílik meg. A külön Opportunities oldal megszűnt; a mentett gyártási terv megmarad.
@@ -17,13 +28,13 @@ A Market Tools a **Professions** oldalon nyílik meg. A külön Opportunities ol
 
 Az **Advanced options** rejti a keretet, megtartandó goldot, piaci részesedés/készletnap becslést, setup költségeket, alapanyagár-korlátot és vétel/gyártás útvonalakat. A **Suggest crafts** kitölti a javasolt mennyiséget; az Apply menti. Ehhez friss AHledger- és sajátaukció-adat kell. Nincs új függőség; az AHledger továbbra is opcionális. A `[Craft]` sorok köztes gyártások, a **Record intermediate...** gombbal naplózhatók.
 
-**Becslési korlátok:** Oszthatatlan stacknél a teljes vételt és többletet számolja, nem minden stackkombináció optimumát. A hiányzó ár nem nulla. Az újravásárlási költség és készpénzigény külön érték. Az Auto megtartja a meglévő köztes termékeket és a hiányt megveszi. A táskaszám nem tartalmaz bankot/postát. A tervezési árkorlát nem korlátozza az AH-ban végzett vásárlást. A hirdetési ár és piaci forgatókönyv nem garantált eladás. Ismeretlen követelmények megakadályozhatják a profitbecslést.
+**Becslési korlátok:** A csoportos tárgytalálatok darabonként vehetők; commoditynél a kért darabszámot árazza. A hiányzó ár nem nulla. Az újravásárlási költség és készpénzigény külön érték. Az Auto megtartja a meglévő köztes termékeket és a hiányt megveszi. A táskaszám nem tartalmaz bankot/postát. A tervezési árkorlát nem korlátozza az AH-ban végzett vásárlást. A hirdetési ár és piaci forgatókönyv nem garantált eladás. Ismeretlen követelmények megakadályozhatják a profitbecslést.
 
 ## Letöltés és telepítés
 
 **[A legújabb telepíthető kiadás letöltése](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. A kiadás mellékletei közül a `GuildMarketTools-2.3.0.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
+1. A kiadás mellékletei közül a `GuildMarketTools-2.4.0.zip` fájlt töltsd le, ne a **Source code** ZIP-et.
 2. Lépj ki a játékból, és csomagold ki az `_forever_/Interface/AddOns/` mappába.
 3. Ellenőrizd, hogy ez az elérési út létezik: `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc`.
 4. Indítsd el a játékot, és engedélyezd a **Guild Market Tools** addont az AddOns listában.

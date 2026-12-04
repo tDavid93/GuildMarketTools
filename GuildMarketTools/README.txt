@@ -4,6 +4,17 @@
 
 Auction and profession tools for WoW Forever. English in-game UI; no character-specific UI, keybinds or bag configuration included.
 
+## Trading and accounting (2.4.0)
+
+- Open **Spread finder** from Crafting plan, or use `/gmspread`. Open the AH and click **Refresh tracked items** to refresh Watchlist items plus learned recipes and their materials through the existing guarded queue. You can also search any item in the native AH; its complete depth becomes eligible.
+- Defaults: at least **5g total estimated profit**, **20% ROI**, **25g maximum position**, **50g cash reserve**, and **100 units**. Edit these limits and Apply. This is a per-position budget, not permission to buy every result.
+- The finder pays for every unit through a price level, includes the configured AH cut and per-unit relist reserve, caps resale at historical asking prices when available, and requires non-negative profit after a 10% sale-price fall. Only complete depth no older than five minutes is eligible. No automatic buying, posting or cancellation. Next asking price is a scenario, not demonstrated demand; no turnover promise is made.
+- **Results** now groups actual recorded sales and remaining cost basis by item/variant. Invoice-backed profit is separate from manual/legacy entries; lost deposits are subtracted once from the combined total. Returned deposits are not sale revenue. Item rows exclude unallocated expenses. Purchase-to-record time is a bookkeeping interval, not exact time-to-sale.
+- At the mailbox use **Read invoices before collecting auction mail**. Unknown, repeated or ambiguous invoices stay for manual review. Record completed crafting batches so material costs transfer to the output, rather than disappear or count twice. Record lost deposits with **Log fee**.
+- Fixed Forever grouped item results: `quantity` is listed supply, `buyoutAmount` is the single-item buyout. Search, craft quotes, purchase journal and vendor verification now agree. Commodities retain their confirmed purchase quantity and total.
+- Existing suspicious non-commodity purchases are preserved and marked **[REVIEW]**; their stock, profit and dependent craft costs are excluded. In Ledger, select the row and enter the **verified purchased quantity and total paid**, then **Correct reviewed purchase**. Original values remain in its audit trail. Used inputs require undoing dependent crafts first; reconcile sold quantities before correction. Never guess from remaining bag counts. Historical item prices that may contain the old division error are archived and require fresh observations.
+- No new addon dependencies. Tested with Lua 5.1 and synthetic WoW API/UI fixtures; this release has not been live-tested in WoW.
+
 ## Crafting workflow (2.3.0)
 
 Market Tools opens **Professions**. The redundant Opportunities page is gone; your saved plan is preserved.
@@ -17,13 +28,13 @@ Market Tools opens **Professions**. The redundant Opportunities page is gone; yo
 
 **Advanced options** holds budget, reserved gold, market-share/stock-day scenarios, setup costs, material price caps and buy/craft routes. **Suggest crafts** fills a suggested count for review; Apply commits it. Fresh AHledger estimates and recent own-auction stock are required. No new dependencies; AHledger remains optional. `[Craft]` rows are intermediate steps, recorded using **Record intermediate...**.
 
-**Estimate boundaries:** Quotes charge whole indivisible stacks and expose excess; they are not a global stack-combination optimizer. Missing prices never become zero. Replacement cost and cash needed are distinct. Auto retains owned intermediates and buys the shortfall rather than optimizing mixed crafting. Bags exclude bank/mail. Planning caps filter estimates, not native purchases. Asking prices and market-share scenarios do not guarantee sales. Unknown requirements can block profit estimates.
+**Estimate boundaries:** Grouped item results are individually purchasable; commodity quotes consume exact unit demand. Missing prices never become zero. Replacement cost and cash needed are distinct. Auto retains owned intermediates and buys the shortfall rather than optimizing mixed crafting. Bags exclude bank/mail. Planning caps filter estimates, not native purchases. Asking prices and market-share scenarios do not guarantee sales. Unknown requirements can block profit estimates.
 
 ## Download and install
 
 **[Download the latest installable ZIP](https://github.com/tDavid93/GuildMarketTools/releases/latest)**
 
-1. Download `GuildMarketTools-2.3.0.zip` from release assets, not the Source code ZIP.
+1. Download `GuildMarketTools-2.4.0.zip` from release assets, not the Source code ZIP.
 2. Exit WoW and extract into `_forever_/Interface/AddOns/`.
 3. Check that `Interface/AddOns/GuildMarketTools/GuildMarketTools.toc` exists.
 4. Start WoW and enable **Guild Market Tools**.
