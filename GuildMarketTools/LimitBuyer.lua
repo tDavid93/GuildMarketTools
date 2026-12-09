@@ -1,13 +1,24 @@
 -- User-driven limit orders. Events may update a quote, never buy one.
 local M=GuildMarketTools
 function M.CreateLimitBuyer(api,e)
-    local B={state="idle",message="Choose an item, unit-price ceiling and quantity."}
+    local spending=e.spending or {spent=0}
+    local B={state="idle",message="Choose an item, unit-price ceiling and quantity.",spending=spending}
     local serial=0
     local function int(n) return type(n)=="number" and n==n and n>0 and n<1e10 and n%1==0 end
     local function same(a,b) return a and b and a.itemID==b.itemID and (a.itemLevel or 0)==(b.itemLevel or 0) and (a.itemSuffix or 0)==(b.itemSuffix or 0) and (a.battlePetSpeciesID or 0)==(b.battlePetSpeciesID or 0) end
     local function set(s,msg) B.state=s;B.message=msg;if e.changed then e.changed() end end
     local function allowed() return e.open() and not e.combat() and (not M.PrepareAHAction or M.PrepareAHAction()) end
-    local function budget(cost) return int(cost) and cost<=e.money() end
+    local function available() return math.max(0,math.min(e.money(),(B.limit or 0)-(spending.spent or 0))) end
+    local function budget(cost) return int(cost) and cost<=available() end
+    function B:ResetSpending()
+        if self.pending or spending.pending then return end
+        self:Cancel();spending.spent=0;if e.changed then e.changed() end
+    end
+    function B:AcknowledgeOutcome()
+        -- Explicit user reconciliation only; keep the reserved cost in the budget.
+        self.pending=nil;spending.pending=nil;self.uncertain=nil
+        self:Cancel("Outcome checked manually. Reserved cost retained; Refresh to continue.")
+    end
     local function call(fn,...)
         B.ownCall=true;local ok=pcall(fn,...);B.ownCall=false;return ok
     end
@@ -27,17 +38,18 @@ function M.CreateLimitBuyer(api,e)
         local token=serial
         e.after(8,function() if serial==token and B.state==state then B:Cancel("Quote timed out. Refresh again.") end end)
     end
-    function B:Refresh(key,cap,quantity)
-        if self.pending then return end
+    function B:Refresh(key,cap,quantity,limit,all)
+        if self.pending or spending.pending then set("pending","Unconfirmed purchase retained. Check mail/gold; no automatic retry.");return end
         self:Cancel()
-        if not key or not int(key.itemID) or not int(cap) or not int(quantity) or quantity>10000 or (key.battlePetSpeciesID or 0)>0 then set("idle","Enter a valid item, price and quantity (1-10000). Pets are unsupported.");return end
+        limit=limit or (int(cap) and int(quantity) and cap*quantity)
+        if not key or not int(key.itemID) or not int(cap) or not int(quantity) or quantity>10000 or not int(limit) or (key.battlePetSpeciesID or 0)>0 then set("idle","Enter a valid item, price, budget and quantity (1-10000). Pets are unsupported.");return end
         if not allowed() then set("idle","Open the AH, leave combat and finish other scans first.");return end
         if not api.SendSearchQuery or not api.GetItemKeyInfo then set("idle","Search API unavailable.");return end
         if api.IsThrottledMessageSystemReady and not api.IsThrottledMessageSystemReady() then set("idle","AH busy. Try Refresh again shortly.");return end
         local info=api.GetItemKeyInfo(key)
         if not info or not e.kind(info) then set("idle","Item type not loaded. Search it in the native AH, then retry.");return end
         self.key={itemID=key.itemID,itemLevel=key.itemLevel,itemSuffix=key.itemSuffix,battlePetSpeciesID=key.battlePetSpeciesID}
-        self.cap=cap;self.quantity=quantity;self.kind=e.kind(info)
+        self.cap=cap;self.quantity=quantity;self.kind=e.kind(info);self.limit=limit;self.all=all==true
         if self.kind=="commodity" and (not api.StartCommoditiesPurchase or not api.ConfirmCommoditiesPurchase or not api.CancelCommoditiesPurchase) then set("idle","Commodity buying API unavailable.");return end
         set("searching","Searching fresh offers...")
         if not call(api.SendSearchQuery,self.key,{},true) then self:Cancel("Search rejected. Nothing purchased.");return end
@@ -54,13 +66,20 @@ function M.CreateLimitBuyer(api,e)
         if self.state~="searching" or not allowed() then return end
         if self.kind=="commodity" then
             if arg~=self.key.itemID or not api.HasFullCommoditySearchResults or not api.HasFullCommoditySearchResults(arg) then return end
-            local left,total=self.quantity,0
+            local left,total=self.all and 10000 or self.quantity,0
+            local target=left
+            local prices={}
             for i=1,api.GetNumCommoditySearchResults(arg) do
                 local r=api.GetCommoditySearchResultInfo(arg,i)
-                if r and int(r.unitPrice) and int(r.quantity) and r.unitPrice<=self.cap then local n=math.min(left,r.quantity);total=total+n*r.unitPrice;left=left-n end
+                if r and int(r.unitPrice) and int(r.quantity) and r.unitPrice<=self.cap then prices[#prices+1]=r end
+            end
+            table.sort(prices,function(a,b)return a.unitPrice<b.unitPrice end)
+            for _,r in ipairs(prices) do
+                local n=math.min(left,r.quantity,math.floor(math.max(0,available()-total)/r.unitPrice));total=total+n*r.unitPrice;left=left-n
                 if left==0 then break end
             end
-            if left>0 or not budget(total) then self:Cancel("Not enough affordable supply below your ceiling.");return end
+            if (not self.all and left>0) or not budget(total) then self:Cancel("Not enough affordable supply below your ceiling / remaining budget.");return end
+            self.quantity=target-left
             self.quote={cost=total,count=self.quantity,at=e.now()};set("offer","Supply found. Check total to request the server's purchase quote.")
         else
             if not same(arg,self.key) or not api.PlaceBid or not api.HasFullItemSearchResults or not api.HasFullItemSearchResults(self.key) then return end
@@ -86,6 +105,8 @@ function M.CreateLimitBuyer(api,e)
             if not found then self:Cancel("Offer changed or sold. Nothing purchased.");return end
         elseif self.state~="confirm" then return end
         self.pending=self.quote;self.quote=nil;serial=serial+1
+        spending.spent=(spending.spent or 0)+self.pending.cost
+        spending.pending={itemID=self.key.itemID,cost=self.pending.cost,count=self.pending.count}
         set("pending","Purchase submitted. Waiting for confirmation; do not retry.")
         local ok
         if self.kind=="commodity" then ok=call(api.ConfirmCommoditiesPurchase,self.key.itemID,self.quantity)
@@ -99,7 +120,7 @@ function M.CreateLimitBuyer(api,e)
             self.quote.cost=b;self.quote.at=e.now();set("confirm","Server total verified. Confirm buy to purchase this quantity.");later("confirm")
         elseif (event=="COMMODITY_PRICE_UNAVAILABLE" or event=="COMMODITY_PURCHASE_FAILED" or event=="AUCTION_HOUSE_SHOW_ERROR") then self:Cancel("AH rejected the request. Refresh before trying again.")
         elseif self.pending and not self.uncertain and ((event=="AUCTION_HOUSE_PURCHASE_COMPLETED" and self.kind=="item" and a==self.pending.id) or (event=="COMMODITY_PURCHASE_SUCCEEDED" and self.kind=="commodity")) then
-            self.quantity=math.max(0,self.quantity-self.pending.count);self.pending=nil;self:Cancel("Purchase confirmed. Remaining: "..self.quantity..". Refresh for the next offer.")
+            self.quantity=math.max(0,self.quantity-self.pending.count);self.pending=nil;spending.pending=nil;self:Cancel("Purchase confirmed. Remaining: "..self.quantity..". Refresh for the next offer.")
         elseif event=="AUCTION_HOUSE_CLOSED" or event=="PLAYER_REGEN_DISABLED" then self:Cancel() end
     end
     return B

@@ -1,16 +1,16 @@
 # Guild Market Tools
 
-## Árplafonos vásárlás (2.5.0)
+## Árplafonos vásárlás (2.6.0)
 
-A **Limit buy** gomb a Professions és a piaci oldalakról érhető el; parancsa `/gmtbuy`. A piaci listán kijelölt tárgy pontos változatát átveszi. Egyébként item ID-t vagy bemásolt tárgylinket adj meg (alaptárgy), majd a **maximális darabárat** gold/silver/copper mezőkben és a kívánt mennyiséget.
+A **Limit buy** a Professions és a piaci oldalakról érhető el; parancsa `/gmtbuy`. A piaci listán kijelölt tárgy pontos változatát átveszi. Keress **tárgynévvel**, majd kattints a találatra. A **Search AH** friss név szerinti keresést indít, az ablak nyitva marad. ID és link is használható. A találatok szintet és változatot mutatnak; hatnál több találat esetén pontosítsd a nevet.
 
-1. Nyitott AH-nál **Refresh offers**: egyetlen célzott keresés. Nem teljes scan és nem magától ismétlődő keresés.
-2. Egyedi aukciónál **Buy one**: egy darab, pontos aukcióazonosítóval és a kijelzett áron. A Forever listájának csoportos mennyisége nem a vásárolt mennyiség. Sikeres visszaigazolás után csökken a hátralévő darabszám; új kereséshez Refresh.
-3. Commodity alapanyagnál **Check total**, majd **Confirm buy**: a szerver a teljes kért mennyiségre ad árat. Kevés kínálat, az előnézetnél magasabb végösszeg vagy az árplafon túllépése esetén nincs vásárlás.
-4. Az ajánlat nyolc másodpercig érvényes. Mezőmódosítás, ablak/AH bezárása, harc vagy más AH-művelet törli a még el nem küldött ajánlatot. A bizonytalan kimenetelű vásárlás zárolva marad a munkamenetben; reload előtt ellenőrizd a pénzt és a postát, ne ismételd meg vakon.
+1. **Max/unit**: maximális darabár. **Total cap**: teljes költési plafon. Mindkettő gold/silver/copper mezőkben adható meg. Válassz mennyiséget vagy **All matching offers** módot: a legolcsóbb, árplafon alatti kínálatból a megmaradt keretbe és a nálad lévő pénzbe férő mennyiséget ajánlja fel. Commodity alapanyagból legfeljebb 10 000 darab egy adag; egyedi aukciónál továbbra is vételenként kell kattintani.
+2. Nyitott AH-nál **Refresh offers**: egyetlen célzott keresés, nem teljes scan és nem automatikusan ismétlődő keresés.
+3. Egyedi aukciónál **Buy one**, majd visszaigazolás után új Refresh. Commodity alapanyagnál **Check total**, majd **Confirm buy**: a kijelzett adagot a szerver árajánlata alapján veszi meg. Magasabb végösszeg vagy árplafon feletti ár esetén törli az ajánlatot.
+4. A **Spent / reserved** minden Limit buy vásárlás közös számlálója, reload után is megmarad. Az elküldött vásárlások, a bizonytalanok is, fogyasztják a keretet. A **Reset spent counter** új keretet kezd, ha nincs függő vásárlás; pénzt nem térít vissza. Hiányzó visszaigazolásnál ellenőrizd a postát és pénzedet, csak utána használd az **I checked mail / gold** gombot: feloldja a zárolást, de az összeget megtartja a számlálóban.
+5. Az ajánlat nyolc másodpercig érvényes. Mezőmódosítás, ablak/AH bezárása, harc vagy más AH-művelet törli a még el nem küldött ajánlatot. Bizonytalan vásárlást ne ismételj meg vakon.
 
-Minden vásárlást kattintás indít. Nincs időzített/eseményből történő vásárlás vagy automatikus újrapróbálkozás. A meglévő vásárlási napló figyeli ezeket is. Nincs új függőség. Lua 5.1 API/UI-szimulációkkal tesztelve; élő játékbeli vásárlás nem történt.
-
+Minden vételt kattintás indít; nincs felügyelet nélküli vásárlás vagy újrapróbálkozás. A vásárlási napló figyeli ezeket is. Az ablakok háttere tömör, a Limit buy külön felső rétegre kerül, hogy az alatta lévő szöveg ne üssön át. Nincs új függőség. Lua 5.1 API/UI-szimulációkkal tesztelve; élő játékbeli vizuális ellenőrzés és vásárlás nem történt.
 
 [English documentation](README.md) · **Magyar útmutató**
 

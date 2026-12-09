@@ -5,6 +5,9 @@ l.execute("""
 frames={}; buttons={}; named={}; SlashCmdList={}; UISpecialFrames={}; GuildMarketToolsDB={}
 local noop=function() end
 local methods={}
+function methods:SetFrameStrata(s) self.strata=s end
+function methods:SetToplevel(v) self.topLevel=v end
+function methods:SetColorTexture(r,g,b,a) self.color={r,g,b,a} end
 function methods:SetText(s) self.text=s; buttons[s]=self end
 function methods:GetText() return self.text or '' end
 function methods:GetObjectType() return self.kind end
@@ -146,7 +149,22 @@ print('PASS: spread finder and per-item profit UI smoke')
 l.execute("""
 GuildMarketTools.ShowLimitBuy({itemID=123,itemLevel=10})
 assert(named.GuildMarketLimitBuy and buttons['Refresh offers'] and buttons['Buy one'])
+assert(named.GuildMarketLimitBuy.strata=='FULLSCREEN_DIALOG')
+assert(named.GuildMarketAlchemyFrame.strata=='DIALOG')
+assert(named.GuildMarketLimitBuy.topLevel==true)
 assert(buttons['Limit buy'])
+local matches=GuildMarketTools.FindLimitItems('SILK',{
+ a={key={itemID=12,itemLevel=10},name='Silk Cloth'},
+ b={key={itemID=12,itemLevel=10,itemSuffix=2},name='Silk Cloth'},
+ c={key={itemID=13,itemLevel=10},name='Linen Cloth'},
+ d={key={itemID=14,battlePetSpeciesID=1},name='Silk Pet'}},
+ {{itemKey={itemID=12,itemLevel=10}},{}},{GetItemKeyInfo=function()return {itemName='Silk Cloth'} end})
+assert(#matches==2 and matches[1].key.itemSuffix==0 and matches[2].key.itemSuffix==2)
+assert(#GuildMarketTools.FindLimitItems('[',{}, {},{})==0)
+local ids=GuildMarketTools.FindLimitItems('|Hitem:12:0|h[Silk]|h',{
+ a={key={itemID=12,itemLevel=10},name='Silk Cloth'},
+ b={key={itemID=13},name='Linen Cloth'}},{},{})
+assert(#ids==1 and ids[1].key.itemID==12)
 buttons['Cancel quote'].scripts.OnClick()
 named.GuildMarketLimitBuy.scripts.OnHide()
 """)

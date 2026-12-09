@@ -1,83 +1,133 @@
 local M=GuildMarketTools
-local panel,buyer,fields,status,quote,buy,refresh,updating,selectedKey
+local panel,buyer,fields,status,quote,buy,refresh,updating,selectedKey,selectedText,allBox,budgetText,reconcile
+local rows,results={},{}
 local function coins(n) n=math.floor(n or 0);return string.format("%dg %02ds %02dc",math.floor(n/10000),math.floor(n/100)%100,n%100) end
+local function getItem(id) local get=C_Item and C_Item.GetItemInfo or GetItemInfo; if get then return get(id) end end
+local function clone(k) return {itemID=k.itemID,itemLevel=k.itemLevel or 0,itemSuffix=k.itemSuffix or 0,battlePetSpeciesID=k.battlePetSpeciesID or 0} end
+-- Search cached observations and the current native browse results without network requests.
+function M.FindLimitItems(query,items,browse,api)
+    query=(query or ""):lower();local id=tonumber(query) or tonumber(query:match("item:(%d+)"));local out,seen={},{}
+    local function add(k,name)
+        if not k or not k.itemID or (k.battlePetSpeciesID or 0)>0 then return end
+        name=name or getItem(k.itemID)
+        if type(name)~="string" or (id and id~=k.itemID) or (not id and not name:lower():find(query,1,true)) then return end
+        local token=table.concat({k.itemID,k.itemLevel or 0,k.itemSuffix or 0},":")
+        if seen[token] then return end;seen[token]=true
+        out[#out+1]={key=clone(k),name=name}
+    end
+    for _,r in ipairs(browse or {}) do local info=r.itemKey and api and api.GetItemKeyInfo and api.GetItemKeyInfo(r.itemKey);add(r.itemKey,info and info.itemName) end
+    for _,r in pairs(items or {}) do add(r.key,r.name) end
+    if id then local name,_,_,level=getItem(id);if name and type(level)=="number" then add({itemID=id,itemLevel=level},name) end end
+    table.sort(out,function(a,b) if a.name~=b.name then return a.name<b.name end;if a.key.itemID~=b.key.itemID then return a.key.itemID<b.key.itemID end;if a.key.itemLevel~=b.key.itemLevel then return a.key.itemLevel<b.key.itemLevel end;return a.key.itemSuffix<b.key.itemSuffix end)
+    return out
+end
+local function pick(k,name)
+    if buyer.pending or buyer.spending.pending then return end
+    buyer:Cancel();selectedKey=clone(k)
+    local _,_,_,_,_,_,_,_,_,icon=getItem(k.itemID)
+    selectedText:SetText((icon and ("|T"..icon..":22|t ") or "")..(name or getItem(k.itemID) or ("Item "..k.itemID)).."  |  ilvl "..(k.itemLevel or 0).." / variant "..(k.itemSuffix or 0))
+end
+local function showMatches()
+    if not fields or not fields.item then return end
+    local api=C_AuctionHouse or {};local query=fields.item:GetText()
+    if #query<2 then results={} else results=M.FindLimitItems(query,M.market and M.market.items,api.GetBrowseResults and api.GetBrowseResults() or {},api) end
+    for i,b in ipairs(rows) do local r=results[i];b:SetShown(r~=nil);if r then b:SetText(r.name.."  ["..r.key.itemID..", ilvl "..r.key.itemLevel..", variant "..r.key.itemSuffix.."]") end end
+    panel.matches:SetText(#query<2 and "Type at least two letters." or (#results==0 and "No cached matches. Search AH for fresh results." or ("Select a match ("..math.min(6,#results).." / "..#results.."). Narrow the name for more specific results.")))
+end
 local function render()
     if not panel or not buyer then return end
     status:SetText(buyer.message)
     local q=buyer.quote or buyer.pending
-    local get=C_Item and C_Item.GetItemInfo or GetItemInfo
-    local name=buyer.key and get and get(buyer.key.itemID)
-    quote:SetText(q and ((name or "Selected item").."\nQuantity: "..q.count.."  |  Total: "..coins(q.cost).."\nMaximum unit price: "..coins(buyer.cap)) or "No current purchase quote.")
+    quote:SetText(q and ("Quantity: "..q.count.."  |  Total: "..coins(q.cost).."\nMaximum unit price: "..coins(buyer.cap)) or "No current purchase quote.")
+    budgetText:SetText("Spent / reserved: "..coins(buyer.spending.spent).."  (shared across Limit buy purchases)")
     buy:SetText(buyer.state=="offer" and "Check total" or buyer.state=="confirm" and "Confirm buy" or "Buy one")
     buy:SetEnabled(buyer.state=="offer" or buyer.state=="confirm" or buyer.state=="ready")
-    refresh:SetEnabled(not buyer.pending and buyer.state~="searching" and buyer.state~="pricing")
-    if buyer.quantity and buyer.state=="idle" and buyer.message:find("Purchase confirmed",1,true) then
-        updating=true;fields.quantity:SetText(tostring(buyer.quantity));updating=false
-    end
+    refresh:SetEnabled(not buyer.pending and not buyer.spending.pending and buyer.state~="searching" and buyer.state~="pricing")
+    reconcile:SetShown(buyer.spending.pending~=nil)
+    if not buyer.all and buyer.quantity and buyer.state=="idle" and buyer.message:find("Purchase confirmed",1,true) then updating=true;fields.quantity:SetText(tostring(buyer.quantity));updating=false end
 end
 function M.ShowLimitBuy(key)
+    if not M.account then return end
     if not panel then
-        panel=M.UI.Window("GuildMarketLimitBuy");panel:SetSize(610,365);panel:SetPoint("CENTER");panel:SetFrameStrata("DIALOG")
+        panel=M.UI.Window("GuildMarketLimitBuy");panel:SetSize(710,655);panel:SetPoint("CENTER");panel:SetFrameStrata("FULLSCREEN_DIALOG")
         panel.TitleText:SetText("Guild Market Tools - Limit buy")
         panel:SetMovable(true);panel:EnableMouse(true);panel:RegisterForDrag("LeftButton")
         panel:SetScript("OnDragStart",panel.StartMoving);panel:SetScript("OnDragStop",panel.StopMovingOrSizing)
-        table.insert(UISpecialFrames,"GuildMarketLimitBuy")
-        fields={}
+        table.insert(UISpecialFrames,"GuildMarketLimitBuy");fields={}
         local function label(text,x,y,w)
             local f=M.UI.Text(panel,13);f:SetPoint("TOPLEFT",x,y);f:SetWidth(w);f:SetText(text);return f
         end
-        local function edit(id,title,x,w,default)
-            label(title,x,-78,w)
-            local f=CreateFrame("EditBox",nil,panel,"InputBoxTemplate");f:SetSize(w,25);f:SetPoint("TOPLEFT",x,-101);f:SetAutoFocus(false);f:SetText(default)
-            fields[id]=f
-            f:SetScript("OnTextChanged",function() if id=="item" and not updating then selectedKey=nil end;if buyer and not updating then buyer:Cancel("Limits changed. Refresh for a new quote.") end end)
-            f:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
-            return f
+        local function button(text,x,y,w,fn)
+            local b=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate");b:SetSize(w,26);b:SetPoint("TOPLEFT",x,y);b:SetText(text);b:SetScript("OnClick",fn);return M.UI.Button(b)
         end
-        edit("item","Item ID / item link",20,240,"")
-        edit("gold","Gold",280,65,"0");edit("silver","Silver",355,65,"0");edit("copper","Copper",430,65,"0")
-        edit("quantity","Quantity",505,80,"1")
-        label("1. Set a ceiling per item   2. Refresh   3. Buy / confirm",20,-40,570)
-        status=label("",20,-148,570);status:SetHeight(48)
-        quote=label("",20,-205,570);quote:SetHeight(66)
-        local function button(text,x,w,fn)
-            local b=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate");b:SetSize(w,28);b:SetPoint("TOPLEFT",x,-285);b:SetText(text);b:SetScript("OnClick",fn);return M.UI.Button(b)
+        local function edit(id,title,x,y,w,default)
+            label(title,x,y,w)
+            local f=CreateFrame("EditBox",nil,panel,"InputBoxTemplate");f:SetSize(w,25);f:SetPoint("TOPLEFT",x,y-20);f:SetAutoFocus(false);f:SetText(default);fields[id]=f
+            f:SetScript("OnTextChanged",function()
+                if updating then return end
+                if id=="item" then selectedKey=nil;selectedText:SetText("Select an item from the results.");showMatches() end
+                if buyer then buyer:Cancel("Selection or limits changed. Refresh for a new quote.") end
+            end)
+            f:SetScript("OnEscapePressed",function(self) self:ClearFocus() end);return f
         end
-        refresh=button("Refresh offers",20,180,function()
-            local text=fields.item:GetText();local id=tonumber(text) or tonumber(text:match("item:(%d+)"))
-            local get=C_Item and C_Item.GetItemInfo or GetItemInfo
-            local name,link,_,level
-            if get and id then name,link,_,level=get(id) end
-            if not name or type(level)~="number" then
-                if id and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
-                buyer:Cancel("Enter an item ID/link. If loading, retry shortly.");return
-            end
-            local g,s,c=tonumber(fields.gold:GetText()),tonumber(fields.silver:GetText()),tonumber(fields.copper:GetText())
-            if not g or not s or not c or g<0 or s<0 or c<0 or s>99 or c>99 or g%1~=0 or s%1~=0 or c%1~=0 then buyer:Cancel("Use whole gold, silver and copper amounts; silver/copper: 0-99.");return end
-            buyer:Refresh(selectedKey or {itemID=id,itemLevel=level,itemSuffix=0,battlePetSpeciesID=0},g*10000+s*100+c,tonumber(fields.quantity:GetText()))
+        label("1. Find an item   2. Set price and budget   3. Refresh and buy",20,-40,670)
+        edit("item","Search by name (ID / link also accepted)",20,-76,480,"")
+        panel.matches=label("",20,-126,670)
+        selectedText=label("Select an item from the results.",20,-307,670);selectedText:SetHeight(26)
+        for i=1,6 do rows[i]=button("",20,-148-(i-1)*25,670,function() local r=results[i];if r then pick(r.key,r.name) end end) end
+        local function searchAH()
+            if buyer.pending or buyer.spending.pending then return end
+            buyer:Cancel()
+            local ok,msg=M.PrepareAHAction();if not ok then buyer.message=msg;render();return end
+            local ah=AuctionHouseFrame;local text=fields.item:GetText()
+            if #text<2 or not ah or not ah:IsShown() or InCombatLockdown() then buyer.message="Enter a name and open the AH outside combat.";render();return end
+            local api=C_AuctionHouse
+            if api.IsThrottledMessageSystemReady and not api.IsThrottledMessageSystemReady() then buyer.message="AH busy. Retry Search AH shortly.";render();return end
+            local sent=pcall(function() ah:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy);ah:GetCategoriesList():SetSelectedCategory(nil);ah:SetSearchText(text);ah.SearchBar:StartSearch() end)
+            buyer.message=sent and "Searching AH by name. Select a result when it arrives." or "Native AH name search unavailable.";render()
+        end
+        button("Search AH",520,-96,170,searchAH);fields.item:SetScript("OnEnterPressed",searchAH)
+        edit("gold","Max/unit: gold",20,-346,110,"0");edit("silver","Silver",145,-346,75,"0");edit("copper","Copper",235,-346,75,"0")
+        edit("quantity","Quantity",330,-346,90,"1")
+        allBox=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");allBox:SetSize(26,26);allBox:SetPoint("TOPLEFT",440,-364)
+        label("All matching offers",470,-370,210)
+        allBox:SetScript("OnClick",function() fields.quantity:SetEnabled(not allBox:GetChecked());buyer:Cancel("Quantity mode changed. Refresh again.") end)
+        edit("budgetGold","Total cap: gold",20,-405,110,"0");edit("budgetSilver","Silver",145,-405,75,"0");edit("budgetCopper","Copper",235,-405,75,"0")
+        button("Reset spent counter",440,-425,250,function() buyer:ResetSpending() end)
+        budgetText=label("",20,-461,670)
+        status=label("",20,-485,670);status:SetHeight(42)
+        quote=label("",20,-530,670);quote:SetHeight(38)
+        local function amount(prefix)
+            local g=tonumber(fields[prefix=="" and "gold" or "budgetGold"]:GetText());local s=tonumber(fields[prefix=="" and "silver" or "budgetSilver"]:GetText());local c=tonumber(fields[prefix=="" and "copper" or "budgetCopper"]:GetText())
+            if not g or not s or not c or g<0 or s<0 or c<0 or s>99 or c>99 or g%1~=0 or s%1~=0 or c%1~=0 then return end
+            return g*10000+s*100+c
+        end
+        refresh=button("Refresh offers",20,-575,210,function()
+            if not selectedKey then buyer:Cancel("Select a named item from the results first.");return end
+            local cap,limit=amount(""),amount("budget")
+            if not cap or not limit or cap<=0 or limit<=0 then buyer:Cancel("Set a positive unit price and total budget; silver/copper: 0-99.");return end
+            buyer:Refresh(selectedKey,cap,allBox:GetChecked() and 1 or tonumber(fields.quantity:GetText()),limit,allBox:GetChecked()==true)
         end)
-        buy=button("Buy one",210,180,function() buyer:Click() end)
-        button("Cancel quote",400,185,function() buyer:Cancel() end)
-        label("No automatic buying. Item auctions buy one; commodities require a final quote.",20,-330,570)
+        buy=button("Buy one",250,-575,210,function() buyer:Click() end)
+        button("Cancel quote",480,-575,210,function() buyer:Cancel() end)
+        label("Manual purchases only. All mode: up to 10,000 commodities per batch / one item per click.",20,-613,670)
+        reconcile=button("I checked mail / gold: clear pending (keep cost)",20,-613,670,function() buyer:AcknowledgeOutcome() end)
+        M.account.limitBuySpending=M.account.limitBuySpending or {spent=0}
         local api=C_AuctionHouse or {}
-        buyer=M.CreateLimitBuyer(api,{open=function() return AuctionHouseFrame and AuctionHouseFrame:IsShown() end,
+        buyer=M.CreateLimitBuyer(api,{spending=M.account.limitBuySpending,open=function() return AuctionHouseFrame and AuctionHouseFrame:IsShown() end,
             combat=InCombatLockdown,now=GetTime,money=GetMoney,after=C_Timer.After,changed=render,
-            kind=function(info)
-                local kinds=Enum and Enum.ItemCommodityStatus
-                if kinds and info.commodityStatus==kinds.Item then return "item" end
-                if kinds and info.commodityStatus==kinds.Commodity then return "commodity" end
-            end})
+            kind=function(info) local kinds=Enum and Enum.ItemCommodityStatus;if kinds and info.commodityStatus==kinds.Item then return "item" elseif kinds and info.commodityStatus==kinds.Commodity then return "commodity" end end})
         local events=CreateFrame("Frame")
-        for _,event in ipairs({"ITEM_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_PRICE_UPDATED","COMMODITY_PRICE_UNAVAILABLE","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED","AUCTION_HOUSE_PURCHASE_COMPLETED","AUCTION_HOUSE_SHOW_ERROR","AUCTION_HOUSE_CLOSED","PLAYER_REGEN_DISABLED"}) do events:RegisterEvent(event) end
-        events:SetScript("OnEvent",function(_,event,...) buyer:Event(event,...) end)
+        for _,event in ipairs({"AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","AUCTION_HOUSE_BROWSE_RESULTS_ADDED","ITEM_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_PRICE_UPDATED","COMMODITY_PRICE_UNAVAILABLE","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED","AUCTION_HOUSE_PURCHASE_COMPLETED","AUCTION_HOUSE_SHOW_ERROR","AUCTION_HOUSE_CLOSED","PLAYER_REGEN_DISABLED"}) do events:RegisterEvent(event) end
+        events:SetScript("OnEvent",function(_,event,...) buyer:Event(event,...);if panel:IsShown() and event:find("BROWSE_RESULTS",1,true) then showMatches() end end)
         panel:SetScript("OnHide",function() buyer:Cancel() end)
         if hooksecurefunc then
-            for _,method in ipairs({"SendSearchQuery","ReplicateItems","StartCommoditiesPurchase","ConfirmCommoditiesPurchase","CancelCommoditiesPurchase","PlaceBid"}) do
+            for _,method in ipairs({"SendSearchQuery","SendBrowseQuery","ReplicateItems","StartCommoditiesPurchase","ConfirmCommoditiesPurchase","CancelCommoditiesPurchase","PlaceBid"}) do
                 if api[method] then hooksecurefunc(api,method,function() if not buyer.ownCall then buyer:ExternalAction() end end) end
             end
         end
     end
-    if key and key.itemID and not buyer.pending then buyer:Cancel();fields.item:SetText(tostring(key.itemID));selectedKey={itemID=key.itemID,itemLevel=key.itemLevel,itemSuffix=key.itemSuffix,battlePetSpeciesID=key.battlePetSpeciesID} end
-    panel:Show();render()
+    if key and key.itemID then pick(key) end
+    panel:Show();showMatches();render()
 end
 SLASH_GMTLIMITBUY1="/gmtbuy";SlashCmdList.GMTLIMITBUY=function() M.ShowLimitBuy() end

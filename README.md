@@ -1,16 +1,16 @@
 # Guild Market Tools
 
-## Limit buy (2.5.0)
+## Limit buy (2.6.0)
 
-Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. Select a market row first to carry its exact variant into the buyer. Otherwise enter an item ID or paste an item link (base item), a **maximum unit price** in gold/silver/copper, and the desired quantity.
+Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. A selected market row carries its exact variant into the buyer. Search by **item name**, select a cached result, or click **Search AH** for fresh name results without closing this window. IDs and links also work. Results show item level and variant; narrow the search if more than six match.
 
-1. Open the AH and click **Refresh offers**. This performs one targeted search; it does not start a full scan or an unattended refresh loop.
-2. For item auctions, **Buy one** submits one exact auction ID at the displayed buyout. Forever grouped supply is not the purchased quantity. After confirmation the remaining count decreases; Refresh prepares the next purchase.
-3. For commodities, **Check total** requests a server quote for the entire requested quantity, then **Confirm buy** submits it. Insufficient supply, a higher total than the preview, or any price above your ceiling cancels the quote.
-4. Quotes expire after eight seconds. Changing limits, closing the window/AH, combat, or another AH action clears an unsubmitted quote. An unconfirmed purchase remains locked for the session; check mail/gold before reloading. Never repeat an uncertain purchase blindly.
+1. Set **Max/unit** and **Total cap** in gold/silver/copper. Choose a quantity or **All matching offers**. All mode selects the cheapest available supply at or below your unit ceiling within your remaining budget and current gold. Commodity batches are capped at 10,000 units; item auctions still require one click per item.
+2. Open the AH and click **Refresh offers**. This performs one targeted search, not a full scan or an unattended loop.
+3. For item auctions, **Buy one** submits one exact auction ID at the displayed buyout. Refresh after confirmation for the next offer. For commodities, **Check total**, then **Confirm buy** purchases the displayed batch only after a server quote. A higher total or over-ceiling price cancels it.
+4. **Spent / reserved** is shared across Limit buy purchases and saved across reloads. Every submitted purchase consumes budget, including uncertain submissions. **Reset spent counter** explicitly starts a new budget after pending purchases are resolved. It does not refund gold. If confirmation is missing, check mail/gold before using **I checked mail / gold**; that unlocks buying but retains the reserved cost.
+5. Quotes expire after eight seconds. Changing limits, closing the window/AH, combat, or another AH action clears an unsubmitted quote. Never repeat an uncertain purchase blindly.
 
-Every submission requires a button click. No timer/event purchases, no automatic retries, no bindings to gameplay keys. Existing purchase-ledger hooks still observe these transactions. This uses public AH APIs; live compatibility still requires an in-game check. No new dependencies. Tested using synthetic Lua 5.1 API/UI fixtures; no live purchase was made.
-
+Every submission requires a button click; no unattended purchases or retries. Existing purchase-ledger hooks still observe these transactions. Opaque windows and a higher Limit buy layer prevent underlying text from showing through. No new dependencies. Tested with synthetic Lua 5.1 API/UI fixtures; live visual behavior and purchases have not been tested.
 
 **English** · [Magyar útmutató](README.hu.md)
 
