@@ -1,5 +1,9 @@
 # Guild Market Tools
 
+## Fixes in 2.6.1
+
+Limit buy and Vendor Deals now read the actual `GetItemKeyInfo.isCommodity` boolean, fixing false “Item type not loaded” errors. Limit buy merges historical commodity item-level aliases (for example Mageweave Cloth at levels 0 and 40) into one result while preserving distinct equipment variants. Existing saved prices are not rewritten. No new dependencies. Regression tests use real API-shaped synthetic data; live purchases were not performed.
+
 ## Limit buy (2.6.0)
 
 Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. A selected market row carries its exact variant into the buyer. Search by **item name**, select a cached result, or click **Search AH** for fresh name results without closing this window. IDs and links also work. Results show item level and variant; narrow the search if more than six match.

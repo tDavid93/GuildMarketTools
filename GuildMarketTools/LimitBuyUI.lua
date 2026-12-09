@@ -4,6 +4,16 @@ local rows,results={},{}
 local function coins(n) n=math.floor(n or 0);return string.format("%dg %02ds %02dc",math.floor(n/10000),math.floor(n/100)%100,n%100) end
 local function getItem(id) local get=C_Item and C_Item.GetItemInfo or GetItemInfo; if get then return get(id) end end
 local function clone(k) return {itemID=k.itemID,itemLevel=k.itemLevel or 0,itemSuffix=k.itemSuffix or 0,battlePetSpeciesID=k.battlePetSpeciesID or 0} end
+local function searchKey(k,api)
+    local key=clone(k)
+    local info=api and api.GetItemKeyInfo and api.GetItemKeyInfo(key)
+    local known=M.market and M.market.commodities and M.market.commodities[key.itemID]
+    if key.itemSuffix==0 and key.battlePetSpeciesID==0 and
+        ((info and info.isCommodity==true) or (known and (not info or info.isCommodity==nil))) then
+        key.itemLevel=0
+    end
+    return key,info
+end
 -- Search cached observations and the current native browse results without network requests.
 function M.FindLimitItems(query,items,browse,api)
     query=(query or ""):lower();local id=tonumber(query) or tonumber(query:match("item:(%d+)"));local out,seen={},{}
@@ -11,6 +21,7 @@ function M.FindLimitItems(query,items,browse,api)
         if not k or not k.itemID or (k.battlePetSpeciesID or 0)>0 then return end
         name=name or getItem(k.itemID)
         if type(name)~="string" or (id and id~=k.itemID) or (not id and not name:lower():find(query,1,true)) then return end
+        k=searchKey(k,api)
         local token=table.concat({k.itemID,k.itemLevel or 0,k.itemSuffix or 0},":")
         if seen[token] then return end;seen[token]=true
         out[#out+1]={key=clone(k),name=name}
@@ -23,7 +34,8 @@ function M.FindLimitItems(query,items,browse,api)
 end
 local function pick(k,name)
     if buyer.pending or buyer.spending.pending then return end
-    buyer:Cancel();selectedKey=clone(k)
+    buyer:Cancel();selectedKey=searchKey(k,C_AuctionHouse)
+    k=selectedKey
     local _,_,_,_,_,_,_,_,_,icon=getItem(k.itemID)
     selectedText:SetText((icon and ("|T"..icon..":22|t ") or "")..(name or getItem(k.itemID) or ("Item "..k.itemID)).."  |  ilvl "..(k.itemLevel or 0).." / variant "..(k.itemSuffix or 0))
 end
@@ -116,7 +128,7 @@ function M.ShowLimitBuy(key)
         local api=C_AuctionHouse or {}
         buyer=M.CreateLimitBuyer(api,{spending=M.account.limitBuySpending,open=function() return AuctionHouseFrame and AuctionHouseFrame:IsShown() end,
             combat=InCombatLockdown,now=GetTime,money=GetMoney,after=C_Timer.After,changed=render,
-            kind=function(info) local kinds=Enum and Enum.ItemCommodityStatus;if kinds and info.commodityStatus==kinds.Item then return "item" elseif kinds and info.commodityStatus==kinds.Commodity then return "commodity" end end})
+            kind=M.AuctionItemKind})
         local events=CreateFrame("Frame")
         for _,event in ipairs({"AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","AUCTION_HOUSE_BROWSE_RESULTS_ADDED","ITEM_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_PRICE_UPDATED","COMMODITY_PRICE_UNAVAILABLE","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED","AUCTION_HOUSE_PURCHASE_COMPLETED","AUCTION_HOUSE_SHOW_ERROR","AUCTION_HOUSE_CLOSED","PLAYER_REGEN_DISABLED"}) do events:RegisterEvent(event) end
         events:SetScript("OnEvent",function(_,event,...) buyer:Event(event,...);if panel:IsShown() and event:find("BROWSE_RESULTS",1,true) then showMatches() end end)

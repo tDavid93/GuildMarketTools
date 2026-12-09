@@ -1,5 +1,9 @@
 # Guild Market Tools
 
+## Javítások a 2.6.1-ben
+
+A Limit buy és a Vendor Deals a kliens tényleges `GetItemKeyInfo.isCommodity` mezőjét olvassa: megszűnik a hibás „Item type not loaded” üzenet. A Limit buy összevonja ugyanazon commodity alapanyag régi itemszint-változatait (például a 0-s és 40-es Mageweave Cloth bejegyzést), a felszerelések valódi változatait viszont megtartja. A mentett árakat nem írja át. Nincs új függőség. A regressziós tesztek a valódi API adatszerkezetét modellezik; élő vásárlás nem történt.
+
 ## Árplafonos vásárlás (2.6.0)
 
 A **Limit buy** a Professions és a piaci oldalakról érhető el; parancsa `/gmtbuy`. A piaci listán kijelölt tárgy pontos változatát átveszi. Keress **tárgynévvel**, majd kattints a találatra. A **Search AH** friss név szerinti keresést indít, az ablak nyitva marad. ID és link is használható. A találatok szintet és változatot mutatnak; hatnál több találat esetén pontosítsd a nevet.

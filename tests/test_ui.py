@@ -158,13 +158,26 @@ local matches=GuildMarketTools.FindLimitItems('SILK',{
  b={key={itemID=12,itemLevel=10,itemSuffix=2},name='Silk Cloth'},
  c={key={itemID=13,itemLevel=10},name='Linen Cloth'},
  d={key={itemID=14,battlePetSpeciesID=1},name='Silk Pet'}},
- {{itemKey={itemID=12,itemLevel=10}},{}},{GetItemKeyInfo=function()return {itemName='Silk Cloth'} end})
+ {{itemKey={itemID=12,itemLevel=10}},{}},{GetItemKeyInfo=function(k) if k.itemID==12 then return {itemName='Silk Cloth'} end end})
 assert(#matches==2 and matches[1].key.itemSuffix==0 and matches[2].key.itemSuffix==2)
 assert(#GuildMarketTools.FindLimitItems('[',{}, {},{})==0)
 local ids=GuildMarketTools.FindLimitItems('|Hitem:12:0|h[Silk]|h',{
  a={key={itemID=12,itemLevel=10},name='Silk Cloth'},
  b={key={itemID=13},name='Linen Cloth'}},{},{})
 assert(#ids==1 and ids[1].key.itemID==12)
+-- Historical commodity keys must not look like different products.
+local cloth={a={key={itemID=4338},name='Mageweave Cloth'},
+ b={key={itemID=4338,itemLevel=40},name='Mageweave Cloth'}}
+local api={GetItemKeyInfo=function()return {itemName='Mageweave Cloth',isCommodity=true} end}
+local merged=GuildMarketTools.FindLimitItems('mageweave',cloth,{{itemKey={itemID=4338,itemLevel=40}}},api)
+assert(#merged==1 and merged[1].key.itemLevel==0)
+assert(cloth.b.key.itemLevel==40) -- read-only picker; never mutate saved prices
+GuildMarketTools.market.commodities[4338]=true
+merged=GuildMarketTools.FindLimitItems('mageweave',cloth,{},{})
+assert(#merged==1 and merged[1].key.itemLevel==0)
+api.GetItemKeyInfo=function()return {isCommodity=false} end
+assert(#GuildMarketTools.FindLimitItems('mageweave',cloth,{},api)==2)
+GuildMarketTools.market.commodities[4338]=nil
 buttons['Cancel quote'].scripts.OnClick()
 named.GuildMarketLimitBuy.scripts.OnHide()
 """)

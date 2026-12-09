@@ -8,18 +8,22 @@ function setup(kind)
  clock=0;money=10000;opened=true;combat=false;busy=false;full=true;throttle=true;calls={};timers={}
  key={itemID=123,itemLevel=10};rows={{auctionID=7,itemKey=key,buyoutAmount=90,quantity=50}}
  GuildMarketTools.PrepareAHAction=function()return not busy end
- api={GetItemKeyInfo=function()return {} end,SendSearchQuery=function()calls.search=(calls.search or 0)+1 end,
+ api={GetItemKeyInfo=function()return {isCommodity=kind=='commodity'} end,SendSearchQuery=function()calls.search=(calls.search or 0)+1 end,
  IsThrottledMessageSystemReady=function()return throttle end,
  HasFullItemSearchResults=function()return full end,HasFullCommoditySearchResults=function()return full end,
  GetNumItemSearchResults=function()return #rows end,GetItemSearchResultInfo=function(_,i)return rows[i] end,
  GetNumCommoditySearchResults=function()return 1 end,GetCommoditySearchResultInfo=function()return {unitPrice=90,quantity=50} end,
  StartCommoditiesPurchase=function(id,n)calls.start=n end,CancelCommoditiesPurchase=function()calls.cancel=true end,
  ConfirmCommoditiesPurchase=function(id,n)calls.confirm=n end,PlaceBid=function(id,cost)calls.buy=(calls.buy or 0)+1;calls.id=id;calls.cost=cost end}
- b=GuildMarketTools.CreateLimitBuyer(api,{kind=function()return kind or 'item' end,open=function()return opened end,
+ b=GuildMarketTools.CreateLimitBuyer(api,{kind=GuildMarketTools.AuctionItemKind,open=function()return opened end,
  combat=function()return combat end,now=function()return clock end,money=function()return money end,
  after=function(_,f)timers[#timers+1]=f end})
 end
 function search(kind) b:Refresh(key,100,3);b:Results(kind=='commodity' and 123 or key) end
+assert(GuildMarketTools.AuctionItemKind({isCommodity=true})=='commodity')
+assert(GuildMarketTools.AuctionItemKind({isCommodity=false})=='item')
+assert(GuildMarketTools.AuctionItemKind({})==nil and GuildMarketTools.AuctionItemKind(nil)==nil)
+setup();api.GetItemKeyInfo=function()return {} end;search();assert(not calls.search)
 setup();search();assert(b.state=='ready' and b.quote.count==1 and not calls.buy)
 b:Click();b:Click();assert(calls.buy==1 and calls.cost==90)
 b:Event('AUCTION_HOUSE_PURCHASE_COMPLETED',8);assert(b.pending)

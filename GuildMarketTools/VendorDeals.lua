@@ -72,7 +72,7 @@ do
             combat=function() return InCombatLockdown and InCombatLockdown() end,
             now=GetTime,money=GetMoney,after=C_Timer.After,coins=coins,changed=buyerUI,
             isItem=function(info)
-                return Enum and Enum.ItemCommodityStatus and info.commodityStatus==Enum.ItemCommodityStatus.Item
+                return GuildMarketTools.AuctionItemKind(info)=="item"
             end,
             item=function(link)
                 local get=C_Item and C_Item.GetItemInfo or GetItemInfo

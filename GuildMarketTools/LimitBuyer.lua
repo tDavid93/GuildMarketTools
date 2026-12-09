@@ -1,5 +1,10 @@
 -- User-driven limit orders. Events may update a quote, never buy one.
 local M=GuildMarketTools
+-- GetItemKeyInfo returns a boolean, unlike GetItemCommodityStatus(location).
+function M.AuctionItemKind(info)
+    if info and info.isCommodity==true then return "commodity" end
+    if info and info.isCommodity==false then return "item" end
+end
 function M.CreateLimitBuyer(api,e)
     local spending=e.spending or {spent=0}
     local B={state="idle",message="Choose an item, unit-price ceiling and quantity.",spending=spending}
