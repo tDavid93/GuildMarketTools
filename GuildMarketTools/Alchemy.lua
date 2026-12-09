@@ -423,6 +423,7 @@ function M.ShowAlchemy()
         panel.recipeActions={}
         panel.recipeActions[1]=button(panel,"Market depth",16,-98,160,function() if selectedRecipe then M.ShowRecipeDepth(selectedRecipe) else note="Select a recipe first.";render() end end)
         panel.planButton=button(panel,"Crafting plan",862,-32,145,function() M.ShowWorkspace("Plan") end)
+        button(panel,"Limit buy",1015,-32,125,function() M.ShowLimitBuy() end)
         panel.recipeActions[2]=button(panel,"Plan craft",752,-240,180,function()
             if selectedRecipe then
                 if M.AddTradeRecipe then local ok,msg=M.AddTradeRecipe(selectedRecipe,1);if ok then M.ShowWorkspace("Plan",selectedRecipe);return else note=msg;render() end

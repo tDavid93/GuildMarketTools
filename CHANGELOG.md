@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0 — 2026-12-09
+
+- Add Limit buy: user-set unit ceiling and quantity, targeted manual refresh, exact-item buyout and server-quoted commodity confirmation.
+- Reject changed/expired quotes, over-cap prices, insufficient funds/supply and conflicting AH actions; block duplicate or uncertain submissions.
+- Add visible navigation and /gmtbuy, English/Hungarian instructions, synthetic buyer and UI tests. No new dependencies; no live purchase testing.
+
 ## 2.4.0 — 2026-12-04
 
 - Fix grouped non-commodity unit prices and single-item purchase quantities across passive/queued searches, shopping, craft quotes and vendor verification.

@@ -272,6 +272,7 @@ local function build()
         f.label=M.UI.Text(panel,13); f:SetScript("OnEscapePressed",f.ClearFocus); fields[id]=f
     end
     panel.actions={}
+    button(panel,"Limit buy",125,862,-32,function() local item=selected and M.market.items[selected];M.ShowLimitBuy(item and item.key) end)
     panel.actions.depth=button(panel,"Market depth",280,850,-535,function() local item=selected and M.market.items[selected]; if item then M.ShowMarketDepth(item.key) end end)
     panel.actions.search=button(panel,"Open auctions",280,850,-204,function() if selected then search(M.market.items[selected]) end end)
     panel.actions.watch=button(panel,"Save watch",135,850,-347,function()

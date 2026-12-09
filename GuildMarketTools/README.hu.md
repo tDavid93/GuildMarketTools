@@ -1,5 +1,17 @@
 # Guild Market Tools
 
+## Árplafonos vásárlás (2.5.0)
+
+A **Limit buy** gomb a Professions és a piaci oldalakról érhető el; parancsa `/gmtbuy`. A piaci listán kijelölt tárgy pontos változatát átveszi. Egyébként item ID-t vagy bemásolt tárgylinket adj meg (alaptárgy), majd a **maximális darabárat** gold/silver/copper mezőkben és a kívánt mennyiséget.
+
+1. Nyitott AH-nál **Refresh offers**: egyetlen célzott keresés. Nem teljes scan és nem magától ismétlődő keresés.
+2. Egyedi aukciónál **Buy one**: egy darab, pontos aukcióazonosítóval és a kijelzett áron. A Forever listájának csoportos mennyisége nem a vásárolt mennyiség. Sikeres visszaigazolás után csökken a hátralévő darabszám; új kereséshez Refresh.
+3. Commodity alapanyagnál **Check total**, majd **Confirm buy**: a szerver a teljes kért mennyiségre ad árat. Kevés kínálat, az előnézetnél magasabb végösszeg vagy az árplafon túllépése esetén nincs vásárlás.
+4. Az ajánlat nyolc másodpercig érvényes. Mezőmódosítás, ablak/AH bezárása, harc vagy más AH-művelet törli a még el nem küldött ajánlatot. A bizonytalan kimenetelű vásárlás zárolva marad a munkamenetben; reload előtt ellenőrizd a pénzt és a postát, ne ismételd meg vakon.
+
+Minden vásárlást kattintás indít. Nincs időzített/eseményből történő vásárlás vagy automatikus újrapróbálkozás. A meglévő vásárlási napló figyeli ezeket is. Nincs új függőség. Lua 5.1 API/UI-szimulációkkal tesztelve; élő játékbeli vásárlás nem történt.
+
+
 [English documentation](README.md) · **Magyar útmutató**
 
 Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felülete angol nyelvű; ez a dokumentum a magyar használati útmutató. Karakterspecifikus UI-t, billentyűkiosztást vagy táskabeállításokat nem tartalmaz.

@@ -39,7 +39,7 @@ C_Timer={After=function(_,f) f() end}; GetItemInfo=function() return 'Item' end
 C_AuctionHouse={GetBrowseResults=function() return {} end}
 function fire(event) local copy={unpack(frames)}; for _,f in ipairs(copy) do if f.scripts.OnEvent then f.scripts.OnEvent(f,event) end end end
 """)
-for n in ['MarketCore.lua','UI.lua','CraftRequirements.lua','VendorBuyer.lua','VendorDeals.lua','MarketDepth.lua','AHledgerBridge.lua','Alchemy.lua','TradingPlan.lua','TradeReceipts.lua','CraftCosts.lua','TradingWorkspace.lua','SpreadFinder.lua','Market.lua']:
+for n in ['MarketCore.lua','UI.lua','CraftRequirements.lua','VendorBuyer.lua','LimitBuyer.lua','LimitBuyUI.lua','VendorDeals.lua','MarketDepth.lua','AHledgerBridge.lua','Alchemy.lua','TradingPlan.lua','TradeReceipts.lua','CraftCosts.lua','TradingWorkspace.lua','SpreadFinder.lua','Market.lua']:
  l.execute(root.joinpath(n).read_text(encoding='utf-8-sig'))
 l.execute("""
 fire('PLAYER_LOGIN')
@@ -143,3 +143,11 @@ GuildMarketTools.ShowWorkspace('Results')
 assert(named.GuildMarketWorkspace.resultsText:GetText():find('Invoice%-backed profit'))
 """)
 print('PASS: spread finder and per-item profit UI smoke')
+l.execute("""
+GuildMarketTools.ShowLimitBuy({itemID=123,itemLevel=10})
+assert(named.GuildMarketLimitBuy and buttons['Refresh offers'] and buttons['Buy one'])
+assert(buttons['Limit buy'])
+buttons['Cancel quote'].scripts.OnClick()
+named.GuildMarketLimitBuy.scripts.OnHide()
+""")
+print('PASS: Limit buy window, navigation, controls and cancellation (mock UI)')

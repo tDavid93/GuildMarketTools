@@ -1,5 +1,17 @@
 # Guild Market Tools
 
+## Limit buy (2.5.0)
+
+Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. Select a market row first to carry its exact variant into the buyer. Otherwise enter an item ID or paste an item link (base item), a **maximum unit price** in gold/silver/copper, and the desired quantity.
+
+1. Open the AH and click **Refresh offers**. This performs one targeted search; it does not start a full scan or an unattended refresh loop.
+2. For item auctions, **Buy one** submits one exact auction ID at the displayed buyout. Forever grouped supply is not the purchased quantity. After confirmation the remaining count decreases; Refresh prepares the next purchase.
+3. For commodities, **Check total** requests a server quote for the entire requested quantity, then **Confirm buy** submits it. Insufficient supply, a higher total than the preview, or any price above your ceiling cancels the quote.
+4. Quotes expire after eight seconds. Changing limits, closing the window/AH, combat, or another AH action clears an unsubmitted quote. An unconfirmed purchase remains locked for the session; check mail/gold before reloading. Never repeat an uncertain purchase blindly.
+
+Every submission requires a button click. No timer/event purchases, no automatic retries, no bindings to gameplay keys. Existing purchase-ledger hooks still observe these transactions. This uses public AH APIs; live compatibility still requires an in-game check. No new dependencies. Tested using synthetic Lua 5.1 API/UI fixtures; no live purchase was made.
+
+
 **English** · [Magyar útmutató](README.hu.md)
 
 Auction and profession tools for WoW Forever. English in-game UI; no character-specific UI, keybinds or bag configuration included.
