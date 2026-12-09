@@ -52,7 +52,7 @@ local function render()
     local q=buyer.quote or buyer.pending
     quote:SetText(q and ("Quantity: "..q.count.."  |  Total: "..coins(q.cost).."\nMaximum unit price: "..coins(buyer.cap)) or "No current purchase quote.")
     budgetText:SetText("Spent / reserved: "..coins(buyer.spending.spent).."  (shared across Limit buy purchases)")
-    buy:SetText(buyer.state=="offer" and "Check total" or buyer.state=="confirm" and "Confirm buy" or "Buy one")
+    buy:SetText(buyer.state=="offer" and "Buy selected quantity" or "Buy one")
     buy:SetEnabled(buyer.state=="offer" or buyer.state=="confirm" or buyer.state=="ready")
     refresh:SetEnabled(not buyer.pending and not buyer.spending.pending and buyer.state~="searching" and buyer.state~="pricing")
     reconcile:SetShown(buyer.spending.pending~=nil)
@@ -122,7 +122,7 @@ function M.ShowLimitBuy(key)
         end)
         buy=button("Buy one",250,-575,210,function() buyer:Click() end)
         button("Cancel quote",480,-575,210,function() buyer:Cancel() end)
-        label("Manual purchases only. All mode: up to 10,000 commodities per batch / one item per click.",20,-613,670)
+        label("One Buy click = one purchase. Fresh server price checked; no repeat buying. Preview: 30s.",20,-613,670)
         reconcile=button("I checked mail / gold: clear pending (keep cost)",20,-613,670,function() buyer:AcknowledgeOutcome() end)
         M.account.limitBuySpending=M.account.limitBuySpending or {spent=0}
         local api=C_AuctionHouse or {}
@@ -130,7 +130,7 @@ function M.ShowLimitBuy(key)
             combat=InCombatLockdown,now=GetTime,money=GetMoney,after=C_Timer.After,changed=render,
             kind=M.AuctionItemKind})
         local events=CreateFrame("Frame")
-        for _,event in ipairs({"AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","AUCTION_HOUSE_BROWSE_RESULTS_ADDED","ITEM_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_PRICE_UPDATED","COMMODITY_PRICE_UNAVAILABLE","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED","AUCTION_HOUSE_PURCHASE_COMPLETED","AUCTION_HOUSE_SHOW_ERROR","AUCTION_HOUSE_CLOSED","PLAYER_REGEN_DISABLED"}) do events:RegisterEvent(event) end
+        for _,event in ipairs({"AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","AUCTION_HOUSE_BROWSE_RESULTS_ADDED","ITEM_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_SEARCH_RESULTS_ADDED","AUCTION_HOUSE_THROTTLED_SYSTEM_READY","COMMODITY_PRICE_UPDATED","COMMODITY_PRICE_UNAVAILABLE","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED","AUCTION_HOUSE_PURCHASE_COMPLETED","AUCTION_HOUSE_SHOW_ERROR","AUCTION_HOUSE_CLOSED","PLAYER_REGEN_DISABLED"}) do events:RegisterEvent(event) end
         events:SetScript("OnEvent",function(_,event,...) buyer:Event(event,...);if panel:IsShown() and event:find("BROWSE_RESULTS",1,true) then showMatches() end end)
         panel:SetScript("OnHide",function() buyer:Cancel() end)
         if hooksecurefunc then
