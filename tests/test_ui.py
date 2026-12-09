@@ -148,11 +148,16 @@ assert(named.GuildMarketWorkspace.resultsText:GetText():find('Invoice%-backed pr
 print('PASS: spread finder and per-item profit UI smoke')
 l.execute("""
 GuildMarketTools.ShowLimitBuy({itemID=123,itemLevel=10})
-assert(named.GuildMarketLimitBuy and buttons['Refresh offers'] and buttons['Buy one'])
+assert(named.GuildMarketLimitBuy and buttons['Check price & buy'] and buttons['Preview only'])
 assert(named.GuildMarketLimitBuy.strata=='FULLSCREEN_DIALOG')
 assert(named.GuildMarketAlchemyFrame.strata=='DIALOG')
 assert(named.GuildMarketLimitBuy.topLevel==true)
 assert(buttons['Limit buy'])
+assert(GuildMarketTools.ParseLimitMoney('', '20', '0')==2000)
+assert(GuildMarketTools.ParseLimitMoney(' ', '', '')==0)
+assert(GuildMarketTools.ParseLimitMoney('x', '20', '0')==nil)
+assert(GuildMarketTools.ParseLimitMoney('0', '100', '0')==nil)
+assert(GuildMarketTools.ParseLimitMoney('-1', '0', '0')==nil)
 local matches=GuildMarketTools.FindLimitItems('SILK',{
  a={key={itemID=12,itemLevel=10},name='Silk Cloth'},
  b={key={itemID=12,itemLevel=10,itemSuffix=2},name='Silk Cloth'},

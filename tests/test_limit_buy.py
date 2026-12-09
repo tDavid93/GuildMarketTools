@@ -111,5 +111,26 @@ setup('commodity');full=false;api.RequestMoreCommoditySearchResults=nil;search('
 setup('commodity');search('commodity')
 api.StartCommoditiesPurchase=function() b:Event('COMMODITY_PRICE_UPDATED',90,270);assert(b.ownCall) end
 b:Click();assert(calls.confirmCount==1 and not b.ownCall)
+-- The screenshot workflow: the primary click requests a LIVE price immediately,
+-- without a search callback / expired preview / second click.
+setup('commodity')
+api.GetCommoditySearchResultInfo=function()return {unitPrice=349,quantity=161} end
+b:Refresh(key,350,1,2000,true,true)
+assert(calls.start==5 and not calls.search and not calls.confirm and b.state=='pricing')
+b:Event('COMMODITY_PRICE_UPDATED',349,1745)
+assert(calls.confirm==5 and calls.confirmCount==1 and b.spending.spent==1745)
+b:Refresh(key,350,1,2000,true,true);assert(calls.confirmCount==1)
+setup('commodity');full=false;b:Refresh(key,350,1,2000,true,true)
+assert(calls.start==5 and not calls.search)
+b:Event('COMMODITY_PRICE_UPDATED',351,1755);assert(not calls.confirm and not b.pending)
+setup('commodity');b:Refresh(key,100,3,200,false,true)
+assert(calls.start==3);b:Event('COMMODITY_PRICE_UPDATED',60,180);assert(calls.confirm==3)
+setup('commodity');b:Refresh(key,100,1,200,false,true);b:Cancel()
+b:Event('COMMODITY_PRICE_UPDATED',90,90);assert(not calls.confirm)
+setup('commodity');b:Refresh(key,100,1,200,false,false);assert(calls.search==1 and not calls.start)
+setup();b:Refresh(key,100,1,200,false,true);assert(calls.buy==1 and not calls.search)
+setup();full=false;b:Refresh(key,100,1,200,false,true);assert(calls.search==1 and not calls.buy)
+full=true;b:Results(key);assert(b.state=='ready' and not calls.buy)
+setup('commodity');money=0;b:Refresh(key,100,1,200,true,true);assert(not calls.start)
 ''')
 print('PASS: limit buying: manual submission, exact IDs/prices, limits, supply, budget, expiry, scan contention, commodity confirmation, external quote interference and uncertain outcomes')

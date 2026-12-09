@@ -15,6 +15,19 @@ function M.CreateLimitBuyer(api,e)
     local function allowed() return e.open() and not e.combat() and (not M.PrepareAHAction or M.PrepareAHAction()) end
     local function available() return math.max(0,math.min(e.money(),(B.limit or 0)-(spending.spent or 0))) end
     local function budget(cost) return int(cost) and cost<=available() end
+    local function commodityAmount(target)
+        local left,total,prices=target,0,{}
+        for i=1,api.GetNumCommoditySearchResults(B.key.itemID) do
+            local r=api.GetCommoditySearchResultInfo(B.key.itemID,i)
+            if r and int(r.unitPrice) and int(r.quantity) and r.unitPrice<=B.cap then prices[#prices+1]=r end
+        end
+        table.sort(prices,function(a,b)return a.unitPrice<b.unitPrice end)
+        for _,r in ipairs(prices) do
+            local n=math.min(left,r.quantity,math.floor(math.max(0,available()-total)/r.unitPrice));total=total+n*r.unitPrice;left=left-n
+            if left==0 then break end
+        end
+        return target-left,total
+    end
     function B:ResetSpending()
         if self.pending or spending.pending then return end
         self:Cancel();spending.spent=0;if e.changed then e.changed() end
@@ -43,7 +56,7 @@ function M.CreateLimitBuyer(api,e)
         local token=serial
         e.after(state=="pricing" and 8 or 30,function() if serial==token and B.state==state then B:Cancel(state=="searching" and "Search timed out before all results arrived. Refresh again." or "Quote timed out. Refresh again.") end end)
     end
-    function B:Refresh(key,cap,quantity,limit,all)
+    function B:Refresh(key,cap,quantity,limit,all,buyNow)
         if self.pending or spending.pending then set("pending","Unconfirmed purchase retained. Check mail/gold; no automatic retry.");return end
         self:Cancel()
         limit=limit or (int(cap) and int(quantity) and cap*quantity)
@@ -56,6 +69,25 @@ function M.CreateLimitBuyer(api,e)
         self.key={itemID=key.itemID,itemLevel=key.itemLevel,itemSuffix=key.itemSuffix,battlePetSpeciesID=key.battlePetSpeciesID}
         self.cap=cap;self.quantity=quantity;self.kind=e.kind(info);self.limit=limit;self.all=all==true
         if self.kind=="commodity" and (not api.StartCommoditiesPurchase or not api.ConfirmCommoditiesPurchase or not api.CancelCommoditiesPurchase) then set("idle","Commodity buying API unavailable.");return end
+        if buyNow and self.kind=="commodity" then
+            -- Request the fresh server price inside THIS hardware click, not a
+            -- later search event. All mode starts with a batch affordable at cap.
+            if available()<1 then self:Cancel("No remaining budget / gold. Nothing purchased.");return end
+            if self.all then
+                self.quantity=math.max(1,math.min(10000,math.floor(available()/self.cap)))
+                if api.HasFullCommoditySearchResults and api.HasFullCommoditySearchResults(self.key.itemID) then
+                    local loaded=commodityAmount(10000)
+                    if loaded>0 then self.quantity=loaded end
+                end
+            end
+            self.quote={cost=math.min(available(),self.cap*self.quantity),count=self.quantity,at=e.now()}
+            set("offer","Checking live server price for this one limit order...")
+            self:Click();return
+        end
+        if buyNow and self.kind=="item" and api.HasFullItemSearchResults and api.HasFullItemSearchResults(self.key) then
+            set("searching","Checking loaded exact auction IDs...");self:Results(self.key)
+            if self.state=="ready" then self:Click();return end
+        end
         self.pages=0;set("searching","Searching fresh offers...")
         if not call(api.SendSearchQuery,self.key,{},true) then self:Cancel("Search rejected. Nothing purchased.");return end
         later("searching")
@@ -85,20 +117,9 @@ function M.CreateLimitBuyer(api,e)
         if self.kind=="commodity" then
             if arg~=self.key.itemID or not api.HasFullCommoditySearchResults then return end
             if not api.HasFullCommoditySearchResults(arg) then self:MoreResults();return end
-            local left,total=self.all and 10000 or self.quantity,0
-            local target=left
-            local prices={}
-            for i=1,api.GetNumCommoditySearchResults(arg) do
-                local r=api.GetCommoditySearchResultInfo(arg,i)
-                if r and int(r.unitPrice) and int(r.quantity) and r.unitPrice<=self.cap then prices[#prices+1]=r end
-            end
-            table.sort(prices,function(a,b)return a.unitPrice<b.unitPrice end)
-            for _,r in ipairs(prices) do
-                local n=math.min(left,r.quantity,math.floor(math.max(0,available()-total)/r.unitPrice));total=total+n*r.unitPrice;left=left-n
-                if left==0 then break end
-            end
-            if (not self.all and left>0) or not budget(total) then self:Cancel("Not enough affordable supply below your ceiling / remaining budget.");return end
-            self.quantity=target-left
+            local count,total=commodityAmount(self.all and 10000 or self.quantity)
+            if (not self.all and count<self.quantity) or not budget(total) then self:Cancel("Not enough affordable supply below your ceiling / remaining budget.");return end
+            self.quantity=count
             self.quote={cost=total,count=self.quantity,at=e.now()};set("offer","Ready. Buy checks the server price and completes this purchase once within your limits.")
         else
             if not same(arg,self.key) or not api.PlaceBid or not api.HasFullItemSearchResults then return end

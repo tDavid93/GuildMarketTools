@@ -4,6 +4,12 @@ local rows,results={},{}
 local function coins(n) n=math.floor(n or 0);return string.format("%dg %02ds %02dc",math.floor(n/10000),math.floor(n/100)%100,n%100) end
 local function getItem(id) local get=C_Item and C_Item.GetItemInfo or GetItemInfo; if get then return get(id) end end
 local function clone(k) return {itemID=k.itemID,itemLevel=k.itemLevel or 0,itemSuffix=k.itemSuffix or 0,battlePetSpeciesID=k.battlePetSpeciesID or 0} end
+function M.ParseLimitMoney(g,s,c)
+    local function number(value) if type(value)=="string" and value:match("^%s*$") then return 0 end;return tonumber(value) end
+    g,s,c=number(g),number(s),number(c)
+    if not g or not s or not c or g<0 or s<0 or c<0 or s>99 or c>99 or g%1~=0 or s%1~=0 or c%1~=0 then return end
+    return g*10000+s*100+c
+end
 local function searchKey(k,api)
     local key=clone(k)
     local info=api and api.GetItemKeyInfo and api.GetItemKeyInfo(key)
@@ -52,8 +58,8 @@ local function render()
     local q=buyer.quote or buyer.pending
     quote:SetText(q and ("Quantity: "..q.count.."  |  Total: "..coins(q.cost).."\nMaximum unit price: "..coins(buyer.cap)) or "No current purchase quote.")
     budgetText:SetText("Spent / reserved: "..coins(buyer.spending.spent).."  (shared across Limit buy purchases)")
-    buy:SetText(buyer.state=="offer" and "Buy selected quantity" or "Buy one")
-    buy:SetEnabled(buyer.state=="offer" or buyer.state=="confirm" or buyer.state=="ready")
+    buy:SetText("Preview only")
+    buy:SetEnabled(not buyer.pending and not buyer.spending.pending and buyer.state~="searching" and buyer.state~="pricing")
     refresh:SetEnabled(not buyer.pending and not buyer.spending.pending and buyer.state~="searching" and buyer.state~="pricing")
     reconcile:SetShown(buyer.spending.pending~=nil)
     if not buyer.all and buyer.quantity and buyer.state=="idle" and buyer.message:find("Purchase confirmed",1,true) then updating=true;fields.quantity:SetText(tostring(buyer.quantity));updating=false end
@@ -82,7 +88,7 @@ function M.ShowLimitBuy(key)
             end)
             f:SetScript("OnEscapePressed",function(self) self:ClearFocus() end);return f
         end
-        label("1. Find an item   2. Set price and budget   3. Refresh and buy",20,-40,670)
+        label("1. Find an item   2. Set price and budget   3. Check price & buy",20,-40,670)
         edit("item","Search by name (ID / link also accepted)",20,-76,480,"")
         panel.matches=label("",20,-126,670)
         selectedText=label("Select an item from the results.",20,-307,670);selectedText:SetHeight(26)
@@ -110,19 +116,18 @@ function M.ShowLimitBuy(key)
         status=label("",20,-485,670);status:SetHeight(42)
         quote=label("",20,-530,670);quote:SetHeight(38)
         local function amount(prefix)
-            local g=tonumber(fields[prefix=="" and "gold" or "budgetGold"]:GetText());local s=tonumber(fields[prefix=="" and "silver" or "budgetSilver"]:GetText());local c=tonumber(fields[prefix=="" and "copper" or "budgetCopper"]:GetText())
-            if not g or not s or not c or g<0 or s<0 or c<0 or s>99 or c>99 or g%1~=0 or s%1~=0 or c%1~=0 then return end
-            return g*10000+s*100+c
+            return M.ParseLimitMoney(fields[prefix=="" and "gold" or "budgetGold"]:GetText(),fields[prefix=="" and "silver" or "budgetSilver"]:GetText(),fields[prefix=="" and "copper" or "budgetCopper"]:GetText())
         end
-        refresh=button("Refresh offers",20,-575,210,function()
+        local function run(buyNow)
             if not selectedKey then buyer:Cancel("Select a named item from the results first.");return end
             local cap,limit=amount(""),amount("budget")
             if not cap or not limit or cap<=0 or limit<=0 then buyer:Cancel("Set a positive unit price and total budget; silver/copper: 0-99.");return end
-            buyer:Refresh(selectedKey,cap,allBox:GetChecked() and 1 or tonumber(fields.quantity:GetText()),limit,allBox:GetChecked()==true)
-        end)
-        buy=button("Buy one",250,-575,210,function() buyer:Click() end)
+            buyer:Refresh(selectedKey,cap,allBox:GetChecked() and 1 or tonumber(fields.quantity:GetText()),limit,allBox:GetChecked()==true,buyNow)
+        end
+        refresh=button("Check price & buy",20,-575,210,function() run(true) end)
+        buy=button("Preview only",250,-575,210,function() run(false) end)
         button("Cancel quote",480,-575,210,function() buyer:Cancel() end)
-        label("One Buy click = one purchase. Fresh server price checked; no repeat buying. Preview: 30s.",20,-613,670)
+        label("One click = one order. All mode: loaded supply or a budget-sized batch. No retries.",20,-613,670)
         reconcile=button("I checked mail / gold: clear pending (keep cost)",20,-613,670,function() buyer:AcknowledgeOutcome() end)
         M.account.limitBuySpending=M.account.limitBuySpending or {spent=0}
         local api=C_AuctionHouse or {}

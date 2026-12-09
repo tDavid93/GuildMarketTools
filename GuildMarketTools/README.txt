@@ -1,20 +1,18 @@
 # Guild Market Tools
 
-## Fixes in 2.6.1
+## Limit buy (2.8.0)
 
-Limit buy and Vendor Deals now read the actual `GetItemKeyInfo.isCommodity` boolean, fixing false “Item type not loaded” errors. Limit buy merges historical commodity item-level aliases (for example Mageweave Cloth at levels 0 and 40) into one result while preserving distinct equipment variants. Existing saved prices are not rewritten. No new dependencies. Regression tests use real API-shaped synthetic data; live purchases were not performed.
+Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. Search by name and select an item (IDs/links also work). Set **Max/unit**, **Total cap**, and a quantity or **All matching offers**. Empty money denominations mean zero; the complete price and budget must remain positive.
 
-## Limit buy (2.7.0)
+- **Check price & buy** is the primary action and authorizes one purchase. For commodities it requests a fresh server purchase quote directly in that click, then completes the purchase only if the unit price and total are within your entered limits and remaining gold/budget. There is no separate preview click or final confirmation click. A request does not guarantee availability.
+- **All matching offers** uses complete loaded supply to size a batch (maximum 10,000). If no affordable loaded supply is known, it probes a batch sized by remaining budget / maximum unit price, with at least one unit. The live server total is always checked. A newly cheaper market may support a larger batch than this fallback; no automatic follow-up purchase occurs. Insufficient supply or an over-limit server quote stops the order.
+- **Preview only** performs a targeted paginated search without purchasing. It is optional for commodities. For equipment, exact loaded auction IDs are needed: if absent, the primary action loads them, and a second primary click submits one exact auction. The client hardware-click requirement is not bypassed.
+- **Spent / reserved** is cumulative across Limit buy purchases and saved across reloads. Uncertain submissions retain their reserved cost. Check mail/gold before explicitly clearing a pending outcome; **Reset spent counter** starts a new budget only after pending purchases are resolved.
+- A live quote response must arrive within eight seconds of the primary click. Closing, cancelling, combat, changing selection/limits, or another AH action invalidates the intent. Unsolicited, late and duplicate responses cannot start another purchase. Search/preview timeout is 30 seconds; there is no repeat-buy loop.
 
-Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. A selected market row carries its exact variant into the buyer. Search by **item name**, select a cached result, or click **Search AH** for fresh name results without closing this window. IDs and links also work. Results show item level and variant; narrow the search if more than six match.
+Example: max/unit **3s50c**, total cap **20s**, loaded price **3s49c**: one primary click requests five units and accepts the **17s45c** server total. Above-cap or over-budget totals are rejected.
 
-1. Set **Max/unit** and **Total cap** in gold/silver/copper. Choose a quantity or **All matching offers**. All mode selects the cheapest available supply at or below your unit ceiling within your remaining budget and current gold. Commodity batches are capped at 10,000 units; item auctions still require one click per item.
-2. Open the AH and click **Refresh offers**. This performs one targeted search, not a full scan or an unattended loop.
-3. For item auctions, **Buy one** submits one exact auction ID at the displayed buyout. Refresh after confirmation for the next offer. For commodities, **Buy selected quantity** authorizes exactly one displayed batch. That click requests the fresh server price; a valid response completes that one purchase without another confirmation click. A higher total, over-ceiling price, insufficient gold, cancellation or another AH action stops it. A response without a preceding Buy click cannot purchase anything.
-4. **Spent / reserved** is shared across Limit buy purchases and saved across reloads. Every submitted purchase consumes budget, including uncertain submissions. **Reset spent counter** explicitly starts a new budget after pending purchases are resolved. It does not refund gold. If confirmation is missing, check mail/gold before using **I checked mail / gold**; that unlocks buying but retains the reserved cost.
-5. Searches and previews have a 30-second limit. After Buy, the server must return its price within eight seconds; late responses cannot purchase. Incomplete searches load additional pages through the AH throttle instead of waiting indefinitely. Changing limits, closing the window/AH, combat, or another AH action clears an unsubmitted quote. Never repeat an uncertain purchase blindly.
-
-Every purchase starts with a Buy click; its server response may finish only that single authorized purchase. No unattended repeat purchases or retries. Existing purchase-ledger hooks still observe these transactions. Opaque windows and a higher Limit buy layer prevent underlying text from showing through. No new dependencies. Tested with synthetic Lua 5.1 API/UI fixtures; live visual behavior and purchases have not been tested.
+No new dependencies. Lua 5.1 regression/API/UI tests cover this example and cancellation/price/budget controls. Live purchase testing remains unverified because desktop control could not initialize; no test gold was spent.
 
 **English** · [Magyar útmutató](README.hu.md)
 

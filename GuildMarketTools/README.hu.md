@@ -1,20 +1,18 @@
 # Guild Market Tools
 
-## Javítások a 2.6.1-ben
+## Árplafonos vásárlás (2.8.0)
 
-A Limit buy és a Vendor Deals a kliens tényleges `GetItemKeyInfo.isCommodity` mezőjét olvassa: megszűnik a hibás „Item type not loaded” üzenet. A Limit buy összevonja ugyanazon commodity alapanyag régi itemszint-változatait (például a 0-s és 40-es Mageweave Cloth bejegyzést), a felszerelések valódi változatait viszont megtartja. A mentett árakat nem írja át. Nincs új függőség. A regressziós tesztek a valódi API adatszerkezetét modellezik; élő vásárlás nem történt.
+A **Limit buy** a Professions és piaci oldalakról érhető el; parancsa `/gmtbuy`. Keress névvel és válassz tárgyat (ID/link is használható). Add meg a **Max/unit** darabárplafont, a **Total cap** összkeretet és a mennyiséget vagy az **All matching offers** módot. Az üres pénzmezők nullának számítanak; az összesített árnak és keretnek pozitívnak kell lennie.
 
-## Árplafonos vásárlás (2.7.0)
+- A fő gomb a **Check price & buy**: egyetlen vételt engedélyez. Commodity alapanyagnál már ebből a kattintásból friss szerveres vételi árat kér, és ha az belefér a darabárba, a megmaradt keretbe és pénzbe, befejezi a vételt. Nincs külön előnézeti vagy megerősítő kattintás. A kérés önmagában nem garantálja az elérhetőséget.
+- **All matching offers**: a teljes betöltött kínálat alapján méretezi az adagot (maximum 10 000 darab). Ha nem ismert megvehető kínálat, a megmaradt keret / maximális darabár alapján kér árat egy adagra, legalább egy darabra. A szerver végösszegét mindig ellenőrzi. Az időközben olcsóbbá vált piacból ennél több is beleférhetne, de nem indít automatikus következő vételt. Kevés kínálat vagy túl magas szerverár esetén leáll.
+- **Preview only**: célzott, lapozott árlekérés vásárlás nélkül; alapanyagnál opcionális. Felszereléshez pontos, betöltött aukcióazonosító kell: ha még nincs, a fő gomb betölti, és újabb kattintással vehető meg egy konkrét aukció. A kliens kattintási korlátját nem kerüli meg.
+- A **Spent / reserved** minden Limit buy vétel közös, reload után is megmaradó számlálója. Bizonytalan vétel összege foglalva marad. Ellenőrizd a postát és pénzedet, mielőtt feloldod a függő állapotot. **Reset spent counter** csak a függő vásárlás rendezése után kezd új keretet.
+- A szerver válaszának a fő gomb megnyomásától számított nyolc másodpercen belül kell érkeznie. Bezárás, megszakítás, harc, mezőváltoztatás vagy más AH-művelet törli a vételi szándékot. Kéretlen, késői vagy ismételt válasz nem indíthat új vételt. A keresés/előnézet időkorlátja 30 másodperc; nincs ismétlődő vásárlási ciklus.
 
-A **Limit buy** a Professions és a piaci oldalakról érhető el; parancsa `/gmtbuy`. A piaci listán kijelölt tárgy pontos változatát átveszi. Keress **tárgynévvel**, majd kattints a találatra. A **Search AH** friss név szerinti keresést indít, az ablak nyitva marad. ID és link is használható. A találatok szintet és változatot mutatnak; hatnál több találat esetén pontosítsd a nevet.
+Példa: **3s50c** darabárplafon, **20s** keret és **3s49c** betöltött ár mellett egy főgomb-kattintás öt darabra kér árat; a **17s45c** szerveres végösszeget elfogadja. Árplafon- vagy kerettúllépésnél nem vesz semmit.
 
-1. **Max/unit**: maximális darabár. **Total cap**: teljes költési plafon. Mindkettő gold/silver/copper mezőkben adható meg. Válassz mennyiséget vagy **All matching offers** módot: a legolcsóbb, árplafon alatti kínálatból a megmaradt keretbe és a nálad lévő pénzbe férő mennyiséget ajánlja fel. Commodity alapanyagból legfeljebb 10 000 darab egy adag; egyedi aukciónál továbbra is vételenként kell kattintani.
-2. Nyitott AH-nál **Refresh offers**: egyetlen célzott keresés, nem teljes scan és nem automatikusan ismétlődő keresés.
-3. Egyedi aukciónál **Buy one**, majd visszaigazolás után új Refresh. Commodity alapanyagnál **Buy selected quantity**: egyetlen kattintás engedélyezi a kijelzett adag megvételét. Lekéri a friss szerverárat, és megfelelő ár esetén második kattintás nélkül befejezi ezt az egy vételt. Magasabb végösszeg, árplafon feletti ár, kevés pénz, megszakítás vagy más AH-művelet esetén nem vásárol. Előzetes Buy kattintás nélkül egy szerverválasz sem indíthat vételt.
-4. A **Spent / reserved** minden Limit buy vásárlás közös számlálója, reload után is megmarad. Az elküldött vásárlások, a bizonytalanok is, fogyasztják a keretet. A **Reset spent counter** új keretet kezd, ha nincs függő vásárlás; pénzt nem térít vissza. Hiányzó visszaigazolásnál ellenőrizd a postát és pénzedet, csak utána használd az **I checked mail / gold** gombot: feloldja a zárolást, de az összeget megtartja a számlálóban.
-5. A keresés és az előnézet időkorlátja 30 másodperc. Buy után a szervernek nyolc másodpercen belül kell friss árat adnia; késői válasz nem indíthat vásárlást. A hiányos találati listához az addon lekéri a további oldalakat az AH terhelési korlátját betartva. Mezőmódosítás, ablak/AH bezárása, harc vagy más AH-művelet törli a még el nem küldött ajánlatot. Bizonytalan vásárlást ne ismételj meg vakon.
-
-Minden vételt Buy kattintás indít; a szerver válasza csak ezt az egy engedélyezett vételt fejezheti be. Nincs felügyelet nélküli ismételt vásárlás vagy újrapróbálkozás. A vásárlási napló figyeli ezeket is. Az ablakok háttere tömör, a Limit buy külön felső rétegre kerül, hogy az alatta lévő szöveg ne üssön át. Nincs új függőség. Lua 5.1 API/UI-szimulációkkal tesztelve; élő játékbeli vizuális ellenőrzés és vásárlás nem történt.
+Nincs új függőség. Lua 5.1 API/UI-tesztek ellenőrzik ezt a példát, az árakat, keretet és megszakításokat. Az élő vásárlás továbbra sem ellenőrzött, mert a képernyővezérlő nem indult el; próbavásárlásra nem költöttünk goldot.
 
 [English documentation](README.md) · **Magyar útmutató**
 
