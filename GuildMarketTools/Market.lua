@@ -349,13 +349,13 @@ events:SetScript("OnEvent",function(_,event,a,b)
         end
         GuildMarketToolsDB=GuildMarketToolsDB or copy(AngusMarketDB) or {}
         local realm=GetRealmName(); local faction=UnitFactionGroup("player") or "Unknown"
-        M.Init(GuildMarketToolsDB,realm..":"..faction,realm..":"..UnitName("player"),now()); initialized=true; hooks(); if M.CreateMinimapLauncher then M.CreateMinimapLauncher(function() if M.ShowAlchemy then M.ShowAlchemy() else show() end end) end
+        M.Init(GuildMarketToolsDB,realm..":"..faction,realm..":"..UnitName("player"),now()); initialized=true; hooks(); if M.CreateMinimapLauncher then M.CreateMinimapLauncher(function() if M.ShowStock then M.ShowStock() elseif M.ShowAlchemy then M.ShowAlchemy() else show() end end) end
     elseif not initialized then return
     elseif event=="AUCTION_HOUSE_SHOW" then
         opened=true
         if not launcher then
             local parent=AuctionHouseFrame or UIParent
-            launcher=button(parent,"|TInterface\\Icons\\INV_Misc_Coin_01:16:16|t Market Tools",160,0,0,function() if M.ShowAlchemy then M.ShowAlchemy() else show() end end)
+            launcher=button(parent,"|TInterface\\Icons\\INV_Misc_Coin_01:16:16|t Market Tools",160,0,0,function() if M.ShowStock then M.ShowStock() elseif M.ShowAlchemy then M.ShowAlchemy() else show() end end)
             launcher:ClearAllPoints()
             launcher:SetPoint("TOPRIGHT",parent,"TOPRIGHT",-36,-2)
             launcher:SetScript("OnEnter",function(self)
@@ -407,4 +407,4 @@ end
 M.HideMarket=function() if panel then panel:Hide() end end
 SLASH_GUILDMARKETTOOLS1="/gmtools"
 SLASH_GUILDMARKETTOOLS2="/guildmarket"
-SlashCmdList.GUILDMARKETTOOLS=function() if M.ShowAlchemy then M.ShowAlchemy() else show() end end
+SlashCmdList.GUILDMARKETTOOLS=function() if M.ShowStock then M.ShowStock() elseif M.ShowAlchemy then M.ShowAlchemy() else show() end end

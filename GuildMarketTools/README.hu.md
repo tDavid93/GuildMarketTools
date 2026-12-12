@@ -1,5 +1,18 @@
 # Guild Market Tools
 
+## Eladásra vár — 2.9.0
+
+A minimap/AH gomb és a `/gmtools` most a **Ready to sell (Eladásra vár)** oldalt nyitja (`/gmstock`). A négy lépés: **Professions → Crafting plan → Ready to sell → Results / mail**. A receptlistán Stock, a tervben Ready to sell gomb is van.
+
+- Tételenként látszik a megmaradt mennyiség, a tényleges egységköltség, a maradékhoz rendelt elveszett letét, a jutalékkal növelt minimum eladási egységár és a megfigyelt AH-ár. A kijelölt tételnél az ár kora is látszik. Az ajánlati ár nem biztos eladás; eltérő tárgyvariánsokhoz nem használunk általános ár-összehasonlítást.
+- A gyártás rögzítésekor a bekerülési költség rögzül; az új AH-ár nem írja át. Minimum = `(bekerülés/db + maradék elveszett letét / megmaradt darab) / (1 - AH-jutalék)`, rézre felfelé kerekítve. Ez önköltségi küszöb, nem javaslat a végtelen újralistázásra. A régi, tételhez nem rendelt költségeket külön jelezzük; nem számoljuk bele automatikusan.
+- Jelöld ki a tételt, írd be a **ténylegesen elveszett teljes letétet goldban**, majd **Assign loss**. Aktív aukció visszatéríthető letétét ne írd be. Részleges eladáskor a letét arányos része elszámolódik. Eladás után az érintett letét egyszerű visszavonása tiltott. A Results minden költséget egyszer von le. Lejárt/visszavont aukció letétét továbbra is meg kell erősíteni: egy eltűnt listing nem bizonyít veszteséget.
+- A visszaigazolt vásárlások meglévő automatikus naplózása megmarad. A tervben levő, megtanult receptek gyártása automatikusan rögzül, ha a sikeres cast, a késztermék és az alapanyagok pontos táskabeli változása egyezik, és minden beszerzési költség ismert. A teljesített mennyiség kikerül a tervből. Terven kívüli gyártást nem találgatunk. Változó hozam, hiányzó bizonylat vagy bizonytalan készletváltozás egyeztetést kér; gyártás közbeni reload/kilépés megszakíthatja a megfigyelést.
+- A **Review next craft** előre kitölti a receptet és a megfigyelt gyártásszámot. Javítsd/rögzítsd: a teljes megfigyelt gyártásszám megerősítése automatikusan törli az egyeztetést. Máshol már rendezett emlékeztetőnél **Dismiss reviewed craft**: ez csak az emlékeztetőt törli, készletet és könyvelést nem. Régi/vendoros alapanyagoknál a tényleges beszerzési költséget továbbra is meg kell adni, ha nincs bizonylat.
+- A postaláda megnyitásakor az egyértelmű eladási bizonylatok automatikusan beolvasódnak, levelet/pénzt nem veszünk fel. Ismétlődő azonosítójú levelet nem könyvelünk kétszer; azonos vagy bizonytalan eladások a Results/Ledger alatt egyeztetendők. A lenyomat alapú azonosítás egy valódi, későbbi, teljesen azonos eladást is egyeztetésre tarthat vissza.
+
+Nincs új függőség; Auctionator és AHledger továbbra is opcionális. Az offline könyvelési, esemény- és UI-tesztek sikeresek; a játékbeli vizuális/eseményellenőrzés még szükséges. A guildtársaknak külön telepíteniük kell az új kiadást.
+
 ## Árplafonos vásárlás (2.8.0)
 
 A **Limit buy** a Professions és piaci oldalakról érhető el; parancsa `/gmtbuy`. Keress névvel és válassz tárgyat (ID/link is használható). Add meg a **Max/unit** darabárplafont, a **Total cap** összkeretet és a mennyiséget vagy az **All matching offers** módot. Az üres pénzmezők nullának számítanak; az összesített árnak és keretnek pozitívnak kell lennie.
@@ -31,7 +44,7 @@ Aukciós és szakmakezelő eszközök WoW Foreverhez. Az addon játékbeli felü
 
 ## Gyártási folyamat (2.3.0)
 
-A Market Tools a **Professions** oldalon nyílik meg. A külön Opportunities oldal megszűnt; a mentett gyártási terv megmarad.
+A Market Tools a **Ready to sell** oldalon nyílik meg. A külön Opportunities oldal megszűnt; a mentett gyártási terv megmarad.
 
 1. A **Professions** oldalon a **Read open profession** beolvassa a recepteket. Válassz egy megtanult receptet, majd **Plan craft**: hozzáad egy gyártást, és megnyitja a tervet a kijelölt recepttel.
 2. A **Crafting plan (N)** bármikor megnyitja a mentett tervet. Balra a receptek, jobbra az összesített alapanyagok látszanak. Válassz receptet, írd át a **Crafts** számot, majd **Apply** vagy Enter. A **Remove recipe** csak azt a receptet veszi ki. A késztermékek és alapanyagok mennyisége együtt frissül.

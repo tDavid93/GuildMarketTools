@@ -87,7 +87,7 @@ render=function()
     summary:SetText(results and "Completed sales and remaining recorded stock" or
         (#p.entries==0 and "Your crafting plan is empty. Choose a learned recipe in Professions, then Plan craft." or
         #p.entries.." recipes  |  Cash needed: "..(result.complete and money(result.cash) or "incomplete").."  |  Est. profit: "..money(result.profit)))
-    frame.hint:SetText(results and "Read invoices at the mailbox; ambiguous sales remain in Ledger for review." or "Choose recipes > edit crafts below > refresh prices > buy missing materials > craft and record the batch.")
+    frame.hint:SetText(results and "Read invoices at the mailbox; ambiguous sales remain in Ledger for review." or "Choose recipes > buy materials > craft. Verified planned crafts are recorded automatically; review uncertain crafts in Ready to sell.")
     recipePane:SetShown(not results);materialPane:SetShown(not results);frame.resultsPane:SetShown(results)
     recipeInfo:SetShown(not results);materialInfo:SetShown(not results)
     controls.count:SetShown(not results);controls.count.label:SetShown(not results)
@@ -137,6 +137,7 @@ render=function()
     status:SetText(statusText())
 end
 function M.ShowWorkspace(tab,recipe)
+    if M.HideStock then M.HideStock() end
     if not M.account then return end
     if M.HideMarket then M.HideMarket() end;if M.HideAlchemy then M.HideAlchemy() end;if M.HideVendor then M.HideVendor() end
     prefs().tab=tab=="Results" and "Results" or "Plan"
@@ -149,7 +150,8 @@ function M.ShowWorkspace(tab,recipe)
         button("Professions",16,-34,140,function() frame:Hide();M.ShowAlchemy() end)
         controls.planTab=button("Crafting plan",166,-34,150,function() prefs().tab="Plan";render() end)
         controls.resultsTab=button("Results",326,-34,110,function() prefs().tab="Results";render() end)
-        button("Spread finder",446,-34,190,function() M.ShowSpreads() end)
+        button("Spread finder",546,-34,90,function() M.ShowSpreads() end)
+        button("Ready to sell",446,-34,96,function() frame:Hide();M.ShowStock() end)
         button("Deals / history",646,-34,150,function() frame:Hide();M.OpenTab("Deals") end)
         button("Vendor deals",806,-34,150,function() frame:Hide();M.ShowVendor() end)
         summary=M.UI.Text(frame,16);summary:SetPoint("TOPLEFT",16,-82);summary:SetSize(1008,26)
@@ -174,7 +176,7 @@ function M.ShowWorkspace(tab,recipe)
         controls.ledger=button("Open ledger",180,-550,150,function() frame:Hide();M.OpenTab("Ledger") end)
         controls.feeAmount=numberField("Lost deposit (gold)",570,-540,110,0)
         controls.fee=button("Log fee",700,-560,90,function() local v=tonumber(controls.feeAmount:GetText());if v then M.RecordTradeExpense(math.floor(v*10000),"Expired / cancelled deposit (manual)") end;render() end)
-        controls.undoFee=button("Undo last fee",800,-560,120,function() table.remove(M.account.tradeExpenses or {});render() end)
+        controls.undoFee=button("Undo last fee",800,-560,120,function() if M.UndoTradeExpense then local _,msg=M.UndoTradeExpense();notice=msg else table.remove(M.account.tradeExpenses or {}) end;render() end)
         advanced=CreateFrame("Frame",nil,frame);frame.advancedPanel=advanced;advanced:SetPoint("TOPLEFT",0,-580);advanced:SetSize(1024,92)
         controls.budget=numberField("Budget (g)",20,0,90,M.TradePlan().budget/10000)
         controls.reserve=numberField("Keep (g)",120,0,90,M.TradePlan().reserve/10000)

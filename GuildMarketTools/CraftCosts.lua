@@ -67,7 +67,7 @@ function M.UndoCraftBatch(batch)
     local batches=M.account.craftBatches or {};if not batch or batches[1]~=batch then return false,"Only the most recent batch can be undone." end
     local output,index
     for i,lot in ipairs(M.account.ledger) do if lot.lotID==batch.outputLotID then output=lot;index=i;break end end
-    if not output or #output.sales>0 or (output.craftUsed or 0)>0 then return false,"Output already sold or used; cannot undo." end
+    if not output or #output.sales>0 or (output.craftUsed or 0)>0 or (output.unsoldDeposit or 0)>0 then return false,"Output sold, used or has assigned deposits; reconcile before undo." end
     for _,a in ipairs(batch.allocations) do for _,lot in ipairs(M.account.ledger) do if lot.lotID==a.lotID then lot.craftUsed=(lot.craftUsed or 0)-a.quantity;break end end end
     local shopping=batch.setupPlanID and M.account.shoppingPlans and M.account.shoppingPlans[batch.setupPlanID]
     if shopping then shopping.setupUsed=nil end
@@ -125,6 +125,11 @@ render=function()
             for _,lot in ipairs(M.account.ledger) do
                 if lot.lotID==selectedBatch.outputLotID then
                     local remaining,realized=M.Balance(lot)
+                    local sq=M.StockQuote and M.StockQuote(lot)
+                    if sq then
+                        text[#text]="Break-even AH price / unit: "..money(sq.breakEven).." | Lost deposits: "..money(sq.lost)
+                        e.profit=price and ((price*(1-M.settings.fee/100)-sq.unitCost)*remaining-sq.lost)*output/remaining or nil
+                    end
                     text[#text+1]="Remaining: "..remaining.." | Estimated unsold P/L: "..money(e.profit and e.profit*remaining/output)
                     text[#text+1]="Recorded sales P/L: "..money(realized)
                     break
@@ -164,6 +169,7 @@ function M.ShowCraftCosts(r,plannedCrafts)
             local batch,msg=M.RecordCraftBatch(recipe,tonumber(panel.crafts:GetText()),tonumber(panel.output:GetText()),time())
             if batch then selectedBatch=batch;mode="batches";notice="Batch saved. Actual costs are locked; AH estimates can change." else notice=msg end;render()
         end)
+        button("Ready to sell",610,-535,300,function() panel:Hide();M.ShowStock() end)
         button("Undo latest batch",270,-535,180,function() local ok,msg=M.UndoCraftBatch(selectedBatch);notice=ok and "Batch undone; material quantities restored." or msg;selectedBatch=nil;render() end)
         button("Buy materials",610,-116,300,function() M.ShowCraftShopping(recipe,tonumber(panel.crafts:GetText()) or 1) end)
         button("Refresh sale price",610,-360,300,function()

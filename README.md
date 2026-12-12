@@ -1,5 +1,18 @@
 # Guild Market Tools
 
+## Ready to sell — 2.9.0
+
+The minimap/AH launcher and `/gmtools` now open **Ready to sell** (`/gmstock`). The four workflow buttons are **Professions → Crafting plan → Ready to sell → Results / mail**. Professions also has a Stock button; the plan links back to Ready to sell.
+
+- Each recorded lot shows remaining quantity, actual paid cost per unit, lost deposits assigned to its remaining stock, the minimum AH price per unit after the configured AH cut, and observed asking price. Price age is shown for the selected lot. Asking prices do not guarantee a sale; variant items without an exact quote are not compared to generic prices.
+- Paid production costs are locked when a batch is recorded; later AH prices do not rewrite them. Minimum = `(paid unit cost + unsold deposit pool / remaining units) / (1 - AH cut)`, rounded up to copper. This is a per-unit cost-recovery floor, not a recommendation to keep relisting. No estimated reserve is silently added. Historical unallocated expenses remain visible separately and do not enter batch minimums.
+- Select a lot, enter the **actual lost deposit total in gold**, then **Assign loss**. Do not enter a refundable active-auction deposit. Partial sales allocate the same fraction of the unsold deposit pool to the sale. Undo is blocked after affected stock sells. Results counts each expense once. Expired/cancelled deposits still require confirmation: disappearing listings alone cannot identify a loss reliably.
+- Verified purchases retain existing automatic receipt tracking. Planned, learned crafts are now automatically recorded when an observed successful player cast and exact output/reagent bag changes agree and all acquisition costs are recorded. The completed quantity leaves the plan. Unplanned crafts are not inferred. Variable yields, missing receipts, inventory changes or incomplete observations require review; logging out/reloading mid-craft may prevent complete observation.
+- **Review next craft** opens its recipe and observed craft count in Production costs. Correct/record it; confirming the full observed craft count clears its review automatically. For a reminder already reconciled elsewhere, use **Dismiss reviewed craft**. This dismisses the review reminder only, never inventory or accounting records. Existing/vendor materials without receipts still need their actual cost entered; never substitute a current AH quote for historical cost.
+- Opening the mailbox automatically reads unambiguous sale invoices without collecting mail or money. Repeated signatures are not booked twice; ambiguous/identical or unmatched invoices need Results/Ledger reconciliation. Signature-based deduplication can also hold genuinely identical later sales for review.
+
+No new dependencies. Auctionator and AHledger remain optional. Offline accounting/event/UI tests passed; live WoW visual/event verification is still required. Updating this release does not update other guild members automatically.
+
 ## Limit buy (2.8.0)
 
 Open **Limit buy** in Professions or the market pages, or use `/gmtbuy`. Search by name and select an item (IDs/links also work). Set **Max/unit**, **Total cap**, and a quantity or **All matching offers**. Empty money denominations mean zero; the complete price and budget must remain positive.

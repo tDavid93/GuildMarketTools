@@ -47,7 +47,8 @@ function M.ReadTradeInvoices()
     local imported=0
     for _,group in pairs(grouped) do
         local v=group[1]
-        if #group>1 then v.status="Identical invoices: manual reconciliation required"
+        if M.account.tradeReceipts and M.account.tradeReceipts[v.signature] then v.status="Previously recorded"
+        elseif #group>1 then v.status="Identical invoices: manual reconciliation required"
         else local ok,msg=M.ApplyInvoice(v);if ok then imported=imported+1;v.status="Recorded" else v.status=msg end end
         M.invoiceReview[#M.invoiceReview+1]=v
     end

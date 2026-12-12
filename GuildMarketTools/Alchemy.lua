@@ -403,6 +403,7 @@ local function button(parent,text,x,y,width,fn)
     local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(width,24); b:SetPoint("TOPLEFT",x,y); b:SetText(text); b:SetScript("OnClick",fn); return M.UI.Button(b)
 end
 function M.ShowAlchemy()
+    if M.HideStock then M.HideStock() end
     if M.HideWorkspace then M.HideWorkspace() end
     if not M.market then return end
     if M.HideVendor then M.HideVendor() end
@@ -422,7 +423,8 @@ function M.ShowAlchemy()
         end)
         panel.recipeActions={}
         panel.recipeActions[1]=button(panel,"Market depth",16,-98,160,function() if selectedRecipe then M.ShowRecipeDepth(selectedRecipe) else note="Select a recipe first.";render() end end)
-        panel.planButton=button(panel,"Crafting plan",862,-32,145,function() M.ShowWorkspace("Plan") end)
+        panel.planButton=button(panel,"Plan",862,-32,70,function() M.ShowWorkspace("Plan") end)
+        button(panel,"Stock",937,-32,70,function() M.ShowStock() end)
         button(panel,"Limit buy",1015,-32,125,function() M.ShowLimitBuy() end)
         panel.recipeActions[2]=button(panel,"Plan craft",752,-240,180,function()
             if selectedRecipe then

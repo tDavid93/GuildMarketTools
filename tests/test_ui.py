@@ -187,3 +187,13 @@ buttons['Cancel quote'].scripts.OnClick()
 named.GuildMarketLimitBuy.scripts.OnHide()
 """)
 print('PASS: Limit buy window, navigation, controls and cancellation (mock UI)')
+
+l.execute((root/'Stock.lua').read_text(encoding='utf-8-sig'))
+l.execute("""
+GuildMarketTools.ShowStock()
+assert(named.GuildMarketStock:IsShown())
+assert(buttons['Refresh stock prices'] and buttons['Assign loss'])
+assert(buttons['Review next craft'] and buttons['4. Results / mail'])
+buttons['Assign loss'].scripts.OnClick() -- no selection: safe validation
+""")
+print('PASS: Ready to sell window, workflow navigation and empty-state loss validation')
